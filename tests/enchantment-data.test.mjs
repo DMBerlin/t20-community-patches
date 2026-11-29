@@ -13,6 +13,9 @@ import {
   sourceEffectId
 } from "../scripts/features/enchantment-data/domain/index.mjs";
 import { CLOAK_SOURCE, UPGRADE_SOURCES } from "./fixtures/enchantment-data-1.6.5.mjs";
+import patch from "../scripts/features/enchantment-data/index.mjs";
+import { createWrapRegistry } from "../scripts/kernel/wrap.mjs";
+import { createFakeContext, createFakePlatform } from "./support/fake-platform.mjs";
 
 const textKey = (text) => [hashText(text), text.length];
 
@@ -304,4 +307,15 @@ test("dropOverrides only drops echoed prepared values, nested or dotted", () => 
   assert.deepEqual(dotted, { "system.espacos": 3 });
   const same = { system: { espacos: 4 } };
   assert.deepEqual(dropOverrides(same, overrides, { system: { espacos: 4, armadura: { maxAtr: 0 } } }), []);
+});
+
+test("install fails before any wrapper when Item#prepareBaseData is missing", () => {
+  const prepareBaseData = () => {};
+  class Effect {}
+  Effect.prototype.prepareBaseData = prepareBaseData;
+  const wraps = createWrapRegistry();
+  const ctx = createFakeContext(patch, createFakePlatform({ classes: { activeEffect: Effect, item: class {} } }), wraps);
+  assert.throws(() => patch.install(ctx), /Item#prepareBaseData not found/);
+  assert.equal(Effect.prototype.prepareBaseData, prepareBaseData);
+  assert.deepEqual(wraps.list(), []);
 });

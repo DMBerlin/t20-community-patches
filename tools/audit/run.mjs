@@ -73,7 +73,8 @@ export function auditRefs(text, lines, version) {
  * @param {{id?: string, version: string}} args.system  From the bundle's system.json.
  * @param {Record<string, Record<string, string|null>>} [args.baseline]
  * @param {string} [args.verified]  Version declared as verified in module.json.
- * @param {Record<string, string>} [args.files]  Patch id → text of its source file, for the T20 references.
+ * @param {Record<string, Record<string, string>>} [args.files]  Patch id → path → text of each source file, for the T20
+ *   references; each reference keeps its `file`.
  */
 export function runAudit({ patches, code, system, baseline = {}, verified, files = {} }) {
   const index = indexBundle(code);
@@ -82,7 +83,9 @@ export function runAudit({ patches, code, system, baseline = {}, verified, files
     const probe = probePatch(patch, { index, system });
     const current = fingerprintLabels(new Set([...(patch.sources ?? []), ...probe.labels]), index);
     const undeclared = probe.labels.filter((label) => !(patch.sources ?? []).includes(label));
-    const refs = files[patch.id] === undefined ? [] : auditRefs(files[patch.id], index.lines, system.version);
+    const refs = Object.entries(files[patch.id] ?? {}).flatMap(([file, text]) =>
+      auditRefs(text, index.lines, system.version).map((ref) => ({ file, ...ref }))
+    );
     return { id: patch.id, probe, fingerprints: current, sources: compareFingerprints(current, reference), undeclared, refs };
   });
   const failing = rows.filter(

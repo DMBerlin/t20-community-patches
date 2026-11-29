@@ -99,3 +99,43 @@ test("validateFeatures: an unknown service or interactsWith id throws", () => {
   assert.throws(() => validateFeatures([rule("a", { interactsWith: ["nope"] })], ["combat"]), /Feature a: interactsWith unknown id "nope"/);
   assert.throws(() => validateFeatures([rule("a", { interactsWith: ["a"] })], ["combat"]), /interactsWith itself/);
 });
+
+test("a service that fails midway leaves no wrapper and is not listed as installed", () => {
+  const wraps = createWrapRegistry();
+  class Actor {}
+  const spend = () => {};
+  Actor.prototype.spend = spend;
+  const locked = {};
+  Object.defineProperty(locked, "modify", { value: () => {}, writable: false });
+  const service = {
+    id: "svc",
+    install(ctx) {
+      ctx.wrap(Actor.prototype, "spend", (original) => original());
+      ctx.wrap(locked, "modify", (original) => original());
+    }
+  };
+  const platform = createFakePlatform();
+  const registry = createServiceRegistry([service], (s) => createServiceContext(platform, s, { wraps }), {
+    transaction: wraps.transaction
+  });
+  assert.throws(() => registry.ensure("svc"), /Service "svc" failed to install/);
+  assert.equal(Actor.prototype.spend, spend);
+  assert.deepEqual(wraps.list(), []);
+  assert.deepEqual(registry.installed(), []);
+});
+
+test("a service whose API cannot be finalized leaves no wrapper", () => {
+  const wraps = createWrapRegistry();
+  class Actor {}
+  const spend = () => {};
+  Actor.prototype.spend = spend;
+  const api = new Proxy({}, { preventExtensions: () => { throw new Error("cannot freeze"); } });
+  const service = { id: "svc", install: (ctx) => (ctx.wrap(Actor.prototype, "spend", (original) => original()), api) };
+  const platform = createFakePlatform();
+  const registry = createServiceRegistry([service], (s) => createServiceContext(platform, s, { wraps }), {
+    transaction: wraps.transaction
+  });
+  assert.throws(() => registry.ensure("svc"), /cannot freeze/);
+  assert.equal(Actor.prototype.spend, spend);
+  assert.deepEqual(wraps.list(), []);
+});

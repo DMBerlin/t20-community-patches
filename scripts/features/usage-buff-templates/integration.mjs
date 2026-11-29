@@ -17,12 +17,10 @@ import {
 } from "./domain.mjs";
 import { askWeapon } from "./ui.mjs";
 
-const prepared = new WeakSet();
-
 const sourceChanges = (effect) => effect?._source?.system?.changes ?? effect?.system?.changes ?? [];
 
 /** Enables the eligible templates of the rolled clone; the live item is never touched. */
-function prepareClone(item) {
+function prepareClone(item, prepared) {
   if (prepared.has(item)) return;
   prepared.add(item);
   const live = item.actor.items.get(item.id);
@@ -149,12 +147,14 @@ export function install(ctx) {
   const effectProto = ctx.platform.classes.activeEffect?.prototype;
   const preCreate = effectProto?._preCreate;
   if (typeof preCreate !== "function") throw new Error("ActiveEffect#_preCreate not found");
+  /** Rolled clones whose templates were already enabled. */
+  const prepared = new WeakSet();
 
   // `this` is the rolled item's clone (ItemT20#roll) when the actor's item with the same id is another object.
   ctx.wrap(ItemClass.prototype, "_allApplicableOnUseEffects", function (original, ...args) {
     if (isRolledClone(this)) {
       try {
-        prepareClone(this);
+        prepareClone(this, prepared);
       } catch (err) {
         ctx.log.warn("failed to prepare the buff templates", err);
       }

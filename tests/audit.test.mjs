@@ -6,6 +6,7 @@ import { indexBundle } from "../tools/audit/bundle-index.mjs";
 import { createAuditPlatform, RequiresFoundry } from "../tools/audit/platform.mjs";
 import { checkRef, findRefs } from "../tools/audit/refs.mjs";
 import { compareFingerprints, pickBaseline, probePatch, runAudit } from "../tools/audit/run.mjs";
+import { formatReport } from "../tools/audit/report.mjs";
 import { findClassMember, parseMethodLabel } from "../scripts/lib/method-label.mjs";
 import { createPlatform } from "../scripts/platform/foundry.mjs";
 import { markWrapper, sourceFingerprint, stripComments } from "../scripts/lib/source.mjs";
@@ -358,4 +359,17 @@ test("every declared source is a valid label recorded in the baseline of the ver
       assert.ok(Object.hasOwn(entries, label), `${patch.id}: ${label} not in the baseline`);
     }
   }
+});
+
+test("each T20 reference names the file and the line where it is written", () => {
+  const files = {
+    [samplePatch().id]: { "a.mjs": "// first (T20:1)\n", "b.mjs": "// one\n// gone `noSuchNameAnywhere` (T20:5)\n" }
+  };
+  const report = runAudit({ patches: [samplePatch()], code: CODE, system: SYSTEM, files });
+  assert.deepEqual(report.rows[0].refs.map(({ file, fileLine, status }) => ({ file, fileLine, status })), [
+    { file: "a.mjs", fileLine: 1, status: "no-anchor" },
+    { file: "b.mjs", fileLine: 2, status: "missing" }
+  ]);
+  assert.match(formatReport(report), /MISSING T20:5 \(b\.mjs:2, `noSuchNameAnywhere`\)/);
+  assert.match(formatReport(report), /no-anchor T20:1 \(a\.mjs:1: add a code name/);
 });

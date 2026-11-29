@@ -5,12 +5,12 @@ import { diagnoseProneChanges, toAdditive } from "./domain.mjs";
 
 /** @typedef {import("../../kernel/feature.mjs").FeatureContext} FeatureContext */
 
-// Active Actor#applyActiveEffects calls, innermost last. Duplicated Caído penalties are only deduplicated inside the
-// actor's own "initial" pass, which runs once per preparation cycle.
-/** @type {{actor: object, phase: string, counted: boolean}[]} */
-const passes = [];
-
-function currentPass(actor) {
+/**
+ * The actor's own "initial" pass, if it is the innermost active one. Duplicated Caído penalties are only deduplicated
+ * inside it, since it runs once per preparation cycle.
+ * @param {{actor: object, phase: string, counted: boolean}[]} passes  Active Actor#applyActiveEffects calls, innermost last.
+ */
+function currentPass(passes, actor) {
   const pass = passes.at(-1);
   return pass?.actor === actor && pass.phase === "initial" ? pass : null;
 }
@@ -40,14 +40,14 @@ function isProneApplication(change, targetDoc, ActorClass) {
 /**
  * What to do with a change given to ActiveEffect.applyChange: the change to apply (null to skip it) and the actor
  * pass whose mark it consumes.
- * @param {{ActorClass: Function, report: ReturnType<typeof skippedReporter>}} env
+ * @param {{ActorClass: Function, report: ReturnType<typeof skippedReporter>, passes: object[]}} env
  * @returns {{next: object|null, pass: object|null, counts: boolean}}
  */
-function planApplication({ ActorClass, report }, targetDoc, change, options) {
+function planApplication({ ActorClass, report, passes }, targetDoc, change, options) {
   if (!isProneApplication(change, targetDoc, ActorClass)) return { next: change, pass: null, counts: false };
   const effect = change.effect;
   // Queries (modifyTarget: false) and calls outside the actor's own pass neither consume nor see the mark.
-  const pass = options?.modifyTarget === false ? null : currentPass(targetDoc);
+  const pass = options?.modifyTarget === false ? null : currentPass(passes, targetDoc);
   const plan = planProneChange(
     {
       effect,
@@ -68,8 +68,12 @@ function planApplication({ ActorClass, report }, targetDoc, change, options) {
 
 /** @param {FeatureContext} ctx */
 export function install(ctx) {
-  const report = skippedReporter(ctx);
   const ActorClass = ctx.platform.classes.actor;
+  const EffectClass = ctx.platform.classes.activeEffect;
+  if (typeof ActorClass?.prototype?.applyActiveEffects !== "function") throw new Error("Actor#applyActiveEffects not found");
+  if (typeof EffectClass?.applyChange !== "function") throw new Error("ActiveEffect.applyChange not found");
+  const report = skippedReporter(ctx);
+  const passes = [];
   ctx.wrap(ActorClass.prototype, "applyActiveEffects", function (applyActiveEffects, phase, ...args) {
     passes.push({ actor: this, phase, counted: false });
     try {
@@ -79,11 +83,10 @@ export function install(ctx) {
     }
   });
 
-  const EffectClass = ctx.platform.classes.activeEffect;
   ctx.wrap(EffectClass, "applyChange", function (applyChange, targetDoc, change, options) {
     let planned = { next: change, pass: null, counts: false };
     try {
-      planned = planApplication({ ActorClass: ctx.platform.core.Actor, report }, targetDoc, change, options);
+      planned = planApplication({ ActorClass: ctx.platform.core.Actor, report, passes }, targetDoc, change, options);
     } catch (err) {
       ctx.log.error("could not correct the Caído Defense change", err);
       planned = { next: change, pass: null, counts: false };

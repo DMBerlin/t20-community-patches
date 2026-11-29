@@ -130,3 +130,17 @@ export function sourceFingerprint(source) {
   }
   return `${hash.toString(16).padStart(8, "0")}:${text.length}`;
 }
+
+/**
+ * The property descriptor of `key` on `proto` or on the nearest ancestor that declares it.
+ * @param {object|null|undefined} proto
+ * @param {PropertyKey} key
+ * @returns {PropertyDescriptor|undefined}
+ */
+export function findDescriptor(proto, key) {
+  for (let p = proto; p; p = Object.getPrototypeOf(p)) {
+    const descriptor = Object.getOwnPropertyDescriptor(p, key);
+    if (descriptor) return descriptor;
+  }
+  return undefined;
+}

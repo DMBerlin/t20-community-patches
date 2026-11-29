@@ -1,4 +1,4 @@
-import { markWrapper, unwrap } from "../../lib/source.mjs";
+import { unwrap } from "../../lib/source.mjs";
 import { PROBE_EFFECTS, collectModifiedFields, diagnoseFields } from "./domain.mjs";
 
 function getterOwner(platform) {
@@ -12,11 +12,8 @@ export function install(ctx) {
   const owner = getterOwner(ctx.platform);
   const descriptor = owner && Object.getOwnPropertyDescriptor(owner, "modifiedFields");
   if (typeof descriptor?.get !== "function") throw new Error("ActorT20#modifiedFields not found");
-  Object.defineProperty(owner, "modifiedFields", {
-    ...descriptor,
-    get: markWrapper(function () {
-      return collectModifiedFields(this.appliedEffects);
-    }, descriptor.get)
+  ctx.wrapGetter(owner, "modifiedFields", function () {
+    return collectModifiedFields(this.appliedEffects);
   });
 }
 

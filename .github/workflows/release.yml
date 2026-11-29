@@ -18,13 +18,13 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version-file: .nvmrc
 
       - name: Validate tag
         run: |
@@ -38,6 +38,11 @@ jobs:
             exit 1
           fi
           grep -q "^## $GITHUB_REF_NAME - " CHANGELOG.md || { echo "::error::CHANGELOG.md has no $GITHUB_REF_NAME section"; exit 1; }
+
+      - name: Check that the tag is newer than the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/release-guard.mjs
 
       - name: Check
         run: npm ci && make check
@@ -56,11 +61,22 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/module.json dist/module.zip \
             --verify-tag --latest --title "$RELEASE_TITLE" --notes-file dist/notes.md
 
+  # Job separado: se só a verificação falhar (CDN lenta, rede), `gh run rerun --failed` refaz apenas ela, sem
+  # passar de novo pela guarda, que recusaria a tag já publicada.
+  verify:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
       - name: Verify manifest
         run: |
           repo="https://github.com/$GITHUB_REPOSITORY"
           for attempt in 1 2 3 4 5 6; do
-            served=$(curl -fsSL "$repo/releases/latest/download/module.json" | node -p 'JSON.parse(require("fs").readFileSync(0)).version' || true)
+            curl -fsSL "$repo/releases/latest/download/module.json" -o served.json || true
+            served=$(node -p 'JSON.parse(require("fs").readFileSync("served.json")).version' 2>/dev/null || true)
             [ "v$served" = "$GITHUB_REF_NAME" ] && break
             sleep 10
           done
@@ -68,6 +84,9 @@ jobs:
             echo "::error::latest manifest serves '$served', expected ${GITHUB_REF_NAME#v}"
             exit 1
           fi
-          download=$(node -p 'require("./module.json").download')
+          # The download the Foundry reads is the one in the served manifest; it must match the tagged module.json.
+          download=$(node -p 'JSON.parse(require("fs").readFileSync("served.json")).download')
+          expected=$(node -p 'require("./module.json").download')
+          [ "$download" = "$expected" ] || { echo "::error::served download '$download' differs from module.json '$expected'"; exit 1; }
           curl -fsIL -o /dev/null "$download" || { echo "::error::download URL not reachable: $download"; exit 1; }
           echo "Manifest serves $GITHUB_REF_NAME; download OK"

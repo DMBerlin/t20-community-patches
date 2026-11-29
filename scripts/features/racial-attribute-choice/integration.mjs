@@ -2,9 +2,6 @@ import { PICK_COUNT, isThreeDistinctRule, raceDialogDiagnosis, selectionState, t
 
 export const ON_CREATE_RACE = "ItemT20#_onCreateOwnedRace";
 
-const enhancedForms = new WeakSet();
-const watchedApps = new WeakMap();
-
 function toElement(html) {
   if (html instanceof HTMLElement) return html;
   return html?.[0] instanceof HTMLElement ? html[0] : null;
@@ -12,6 +9,7 @@ function toElement(html) {
 
 /** Warns once when the dialog closes without Apply. */
 function watchClose(ctx, app) {
+  const { watchedApps } = ctx.state;
   if (watchedApps.has(app)) return watchedApps.get(app);
   const state = { applied: false };
   watchedApps.set(app, state);
@@ -41,7 +39,7 @@ function dialogParts(ctx, app, html) {
   const content = root?.querySelector(".window-content.attribute-config");
   if (!content) return null;
   const form = content.querySelector("form");
-  if (!form || enhancedForms.has(form)) return null;
+  if (!form || ctx.state.enhancedForms.has(form)) return null;
   if (ctx.platform.settingsOf("tormenta20").get("openRaces")) return null;
   const heading = content.querySelector(".dialog-content h4");
   if (!isThreeDistinctRule(heading?.textContent, ctx.platform.i18n.localize("T20.DynamicAbilitiesDesc"))) return null;
@@ -112,7 +110,7 @@ function enhance(ctx, app, html) {
     if (label) label.htmlFor = button.id;
   }
   (inputs.at(-1).closest(".form-group") ?? inputs.at(-1)).after(counter);
-  enhancedForms.add(form);
+  ctx.state.enhancedForms.add(form);
   sync();
 }
 
@@ -125,6 +123,8 @@ export function isNeeded(ctx) {
 
 /** @param {import("../../kernel/feature.mjs").FeatureContext} ctx */
 export function install(ctx) {
+  ctx.state.enhancedForms = new WeakSet();
+  ctx.state.watchedApps = new WeakMap();
   ctx.hooks.on("renderDialogV2", (app, html) => {
     try {
       enhance(ctx, app, html);

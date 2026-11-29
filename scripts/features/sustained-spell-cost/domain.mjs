@@ -6,7 +6,7 @@ export const SUSTAIN_STATUS = "sustentando";
 export const SUSTAIN_LABEL_FLAG = "sustainLabel";
 
 /**
- * Splits a sustained origin (`<caster uuid>.ActiveEffect.<marker id>`, T20:5459-5461).
+ * Splits a sustained origin (`<caster uuid>.ActiveEffect.<marker id>`, built in `tempEffect.origin`, T20:5462-5464).
  * @param {unknown} origin
  * @returns {{casterUuid: string, markerId: string}|null}
  */
@@ -63,7 +63,7 @@ function stampLabel(effect, label) {
 }
 
 /**
- * New name for a "Sustentando" marker: the system appends ` (<applied effect name>)` (T20:16744); this swaps that
+ * New name for a "Sustentando" marker: the system appends ` (<applied effect name>)` (T20:16748); this swaps that
  * suffix for the spell name.
  * @param {unknown} name         Marker name built by the system.
  * @param {unknown} appliedName  Name of the applied effect that created the marker.
@@ -139,7 +139,7 @@ export function wrapSustainedPreCreate(preCreate, { queues, labels }) {
 
 /**
  * preCreateActiveEffect: renames a "Sustentando" marker created inside a wrapped _preCreate. The marker id is the
- * last part of the origin and its parent is the caster (T20:16740-16747), so `<parent uuid>.ActiveEffect.<id>` is
+ * last part of the origin and its parent is the caster (`sustainEnd` branch, T20:16742-16751), so `<parent uuid>.ActiveEffect.<id>` is
  * that origin.
  * @param {{statuses?: Set<string>, parent?: {uuid?: string}, id?: string, name?: string, updateSource: Function}} effect
  * @param {{_id?: string, name?: string}} data

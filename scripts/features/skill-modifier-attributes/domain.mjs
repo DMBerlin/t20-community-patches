@@ -97,7 +97,7 @@ export function modifierFormula(system, group, field) {
 
 /**
  * Reduces again, in place, the values getRollData computed before the attributes were final: atributoChave first
- * (`data.atributoChave`, T20:5956-5957, before the modifiers), then the modifier lists in getRollData's order. Only
+ * (`data.atributoChave`, T20:5961-5962, before the modifiers), then the modifier lists in getRollData's order. Only
  * lists whose formula has a data reference are touched; the others do not depend on attributes. A formula that fails
  * keeps the value it had.
  * @param {object} system                      The actor's system data, attributes already final.
@@ -106,7 +106,7 @@ export function modifierFormula(system, group, field) {
  * @returns {string[]}                         The keys whose value changed.
  */
 export function refreshModifiers(system, rollData, simplify) {
-  // getRollData only defines these keys for actors with skills (`this.system.pericias`, T20:5969).
+  // getRollData only defines these keys for actors with skills (`this.system.pericias`, T20:5973).
   if (!rollData || typeof rollData !== "object" || !("pericia" in rollData)) return [];
   const changed = [];
   if (refreshKeyAttribute(system, rollData)) changed.push("atributoChave");

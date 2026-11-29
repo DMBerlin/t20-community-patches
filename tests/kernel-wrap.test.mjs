@@ -125,3 +125,79 @@ test("fromFactory builds the replacement once from the captured original and kee
   assert.deepEqual(target.run(2), ["t", 2, "a"]);
   assert.deepEqual(seen, [base]);
 });
+
+test("wrapGetter chains getters declared on an ancestor, keeps the setter and lists the owners", () => {
+  const { wrapGetter, chain, list } = createWrapRegistry();
+  class Base {
+    get value() {
+      return this.n;
+    }
+    set value(n) {
+      this.n = n;
+    }
+  }
+  class Effect extends Base {}
+  const base = Object.getOwnPropertyDescriptor(Base.prototype, "value").get;
+  assert.equal(wrapGetter(Effect.prototype, "value", "a", function (get) { return get.call(this) + 1; }), base);
+  wrapGetter(Effect.prototype, "value", "b", function (get) { return get.call(this) * 10; });
+  const effect = new Effect();
+  effect.value = 2;
+  assert.equal(effect.value, 30);
+  assert.equal(new Base().value, undefined, "the ancestor keeps its own getter");
+  assert.equal(unwrap(Object.getOwnPropertyDescriptor(Effect.prototype, "value").get), base);
+  assert.deepEqual(chain(Effect.prototype, "value"), ["a", "b"]);
+  assert.deepEqual(list(), [{ label: "Effect#value", owners: ["a", "b"] }]);
+});
+
+test("wrapGetter refuses a missing getter or wrapper and leaves the target untouched", () => {
+  const { wrapGetter, list } = createWrapRegistry();
+  const target = { plain: 1, run() {} };
+  assert.throws(() => wrapGetter(target, "plain", "owner-x", (g) => g()), (e) => e instanceof TypeError && /owner-x/.test(e.message));
+  assert.throws(() => wrapGetter(target, "missing", "owner-y", (g) => g()), (e) => e instanceof TypeError && /owner-y/.test(e.message));
+  const withGetter = { get value() { return 1; } };
+  assert.throws(() => wrapGetter(withGetter, "value", "owner-z", null), (e) => e instanceof TypeError && /owner-z/.test(e.message));
+  assert.equal(withGetter.value, 1);
+  assert.equal(target.plain, 1);
+  assert.deepEqual(list(), []);
+});
+
+test("a transaction that throws undoes its wrappers, newest first, and keeps the earlier ones", () => {
+  class Base {
+    get size() {
+      return 1;
+    }
+  }
+  Base.prototype.run = () => "base";
+  class Doc extends Base {}
+  const own = () => "own";
+  Doc.prototype.own = own;
+  const wraps = createWrapRegistry();
+  wraps.wrap(Doc.prototype, "own", "kept", (original) => `kept(${original()})`);
+  const kept = Doc.prototype.own;
+  const err = new Error("late failure");
+  assert.throws(
+    () =>
+      wraps.transaction(() => {
+        wraps.wrap(Doc.prototype, "own", "failed", (original) => original());
+        wraps.wrap(Doc.prototype, "run", "failed", (original) => original());
+        wraps.wrapGetter(Doc.prototype, "size", "failed", (original) => original() + 1);
+        throw err;
+      }),
+    err
+  );
+  assert.equal(Doc.prototype.own, kept);
+  assert.equal(Object.hasOwn(Doc.prototype, "run"), false);
+  assert.equal(Object.hasOwn(Doc.prototype, "size"), false);
+  assert.equal(new Doc().size, 1);
+  assert.deepEqual(wraps.list(), [{ label: "Doc#own", owners: ["kept"] }]);
+});
+
+test("a transaction that succeeds keeps its wrappers and returns the result", () => {
+  class Doc {}
+  Doc.prototype.run = () => 1;
+  const wraps = createWrapRegistry();
+  assert.equal(wraps.transaction(() => (wraps.wrap(Doc.prototype, "run", "a", (original) => original() + 1), "done")), "done");
+  assert.equal(new Doc().run(), 2);
+  assert.throws(() => wraps.transaction(() => wraps.transaction(() => {})), /do not nest/);
+  assert.deepEqual(wraps.list(), [{ label: "Doc#run", owners: ["a"] }]);
+});

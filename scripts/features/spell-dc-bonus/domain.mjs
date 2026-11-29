@@ -130,7 +130,7 @@ const asArray = (value) => (value instanceof Set ? [...value] : Array.isArray(va
 /**
  * Whether an effect is the usage effect shipped with Fortalecimento Arcano: one "CD"/"cd" add 1 change,
  * repeatable, no cost, spells only, not temporary (the system never offers temporary item effects,
- * `isTemporary`, T20:6895). "Aplicar Sempre" (automatic) may be on or off.
+ * `isTemporary`, T20:6899). "Aplicar Sempre" (automatic) may be on or off.
  * @param {object} effect
  * @returns {boolean}
  */

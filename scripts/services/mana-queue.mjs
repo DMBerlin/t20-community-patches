@@ -1,14 +1,14 @@
 /**
  * Per-actor queue of ActorT20#spendMana (service, #87; shared by #46 arcane armor and #62 trained-only skills).
  *
- * spendMana (T20:7553-7579) reads pm.value/pm.temp before its first await and writes absolute values, and the
- * system fires some calls without await (the spell cost, T20:8669). Two overlapping calls would let the second one
+ * spendMana (T20:6381-6407) reads pm.value/pm.temp before its first await and writes absolute values, and the
+ * system fires some calls without await (the spell cost, T20:7501). Two overlapping calls would let the second one
  * overwrite the first. The wrapper serializes the calls of each actor: a call only starts once the previous one is
  * done, i.e. once the update promise resolved, which the core only does after applying the change to the local
  * document and preparing its data. The queue only changes the order, never the values. Updates of PM made outside
  * spendMana (manual edits, other modules) are not queued.
  *
- * ActorT20#modifyTokenAttribute (T20:7340-7349, token HUD/bars) turns an absolute PM value into a debit read before
+ * ActorT20#modifyTokenAttribute (T20:6168-6177, token HUD/bars) turns an absolute PM value into a debit read before
  * calling spendMana. Queuing only spendMana would apply a stale debit, so absolute PM edits compute it in the turn.
  */
 function enqueue(queues, actor, task) {
@@ -59,7 +59,7 @@ export function createManaQueue(proto, wrap) {
       if (attribute !== "attributes.pm" || isDelta || !this.system?.attributes?.pm) {
         return modify.call(this, attribute, value, isDelta, isBar);
       }
-      // Same debit as T20:7343, read from the balance confirmed by the previous calls.
+      // Same debit as T20:6171, read from the balance confirmed by the previous calls.
       return withManaTurn(this, ({ spend }) => {
         const pm = this.system.attributes.pm;
         return spend(pm.value + pm.temp - value);

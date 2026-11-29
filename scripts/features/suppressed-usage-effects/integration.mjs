@@ -1,9 +1,6 @@
 import { isSuppressedUsageEffect } from "../../lib/usage-effects.mjs";
 import { ROLL_METHODS, SOURCES, collectsIgnoringSuppression } from "./domain.mjs";
 
-/** Depth of the synchronous collection window of rollPericia/rollAtributo, by actor. */
-const collecting = new WeakMap();
-
 /** @param {import("../../kernel/feature.mjs").FeatureContext} ctx */
 export function install(ctx) {
   const ItemClass = ctx.platform.classes.item;
@@ -15,6 +12,8 @@ export function install(ctx) {
   ) {
     throw new Error("Tormenta20 usage effect API not found");
   }
+  /** Depth of the synchronous collection window of rollPericia/rollAtributo, by actor. */
+  const collecting = new WeakMap();
 
   // Item rolls (dialog and automatic path). `this` is the rolled item's clone, which keeps its id.
   ctx.wrap(ItemClass.prototype, "_allApplicableOnUseEffects", function (allApplicable, ...args) {

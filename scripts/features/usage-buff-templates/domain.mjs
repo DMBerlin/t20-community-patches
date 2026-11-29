@@ -184,8 +184,8 @@ const isNumber = (value) => String(value ?? "").trim() !== "" && Number.isFinite
 
 /**
  * An enhancement that increases a buff (abilityUse.aumenta) only reaches the template when the template already has
- * its key (`i.key == ch.key`, T20:5300), but Duelo's enhancement writes `efeito.ataque` to raise the template's
- * `ataque`, which the card sums back into `ataque` by stripping the `efeito.` prefix (T20:5388). Returns the "+0"
+ * its key (`i.key == ch.key`, T20:5304), but Duelo's enhancement writes `efeito.ataque` to raise the template's
+ * `ataque`, which the card sums back into `ataque` by stripping the `efeito.` prefix (T20:5392). Returns the "+0"
  * `efeito.<key>` markers the template needs for that comparison.
  * @param {{key?: string, type?: string, value?: unknown}[]} templateChanges
  * @param {{key?: string, type?: string, value?: unknown}[]} increaseChanges  Changes of the item's aumenta effects

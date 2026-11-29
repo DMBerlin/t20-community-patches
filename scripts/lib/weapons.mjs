@@ -1,7 +1,7 @@
 /** Weapon properties shared by finesse-agile-weapons and default-damage-attribute. */
 
 /**
- * Mirrors the system's `usarAcuidade` (T20:8172-8173 and T20:9136-9137).
+ * Mirrors the system's `usarAcuidade` (T20:7003-7004 and T20:7974-7975).
  * @param {{optionalRule?: boolean, acuidade?: unknown, atributos?: object}} args
  * @returns {boolean}
  */

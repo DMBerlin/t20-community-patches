@@ -3,7 +3,7 @@ import { createRepairClass } from "../ui.mjs";
 import { scan } from "./scan.mjs";
 import { canWrite, repairAll, undoAll } from "./write.mjs";
 
-// migrateEffectsV2 drops the status; migration_1_6_0 never migrates unlinked tokens (T20:20640, token loop at 20667-20682).
+// migrateEffectsV2 drops the status; migration_1_6_0 never migrates unlinked tokens (T20:20644, token loop at 20667-20682).
 export const SOURCES = ["#local:migrateEffectsV2", "#local:migration_1_6_0"];
 const MENU_KEY = "legacyConditionStatus";
 

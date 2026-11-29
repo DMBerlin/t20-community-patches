@@ -1,0 +1,64 @@
+name: Relatar um bug
+description: Algo do Tormenta20 ou deste módulo não funciona como deveria.
+labels: ["bug", "needs-repro"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo relato! Antes de enviar, confira se o bug acontece com só este módulo ativo (o **Find the Culprit** do Foundry ajuda).
+  - type: dropdown
+    id: origin
+    attributes:
+      label: Onde está o bug?
+      options:
+        - No sistema Tormenta20 (o módulo ainda não corrige)
+        - Numa correção ou regra deste módulo
+        - Não sei
+    validations:
+      required: true
+  - type: input
+    id: feature
+    attributes:
+      label: Correção ou regra envolvida
+      description: O id que aparece na Central de correções, se houver (por exemplo `condition-upgrade-chain`).
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como reproduzir
+      description: Passos numerados, a partir de um mundo novo se possível.
+      placeholder: |
+        1. Crie um personagem…
+        2. Aplique a condição…
+        3. Role…
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: O que deveria acontecer
+      description: Se for uma regra do livro, cite o livro e a página.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: O que acontece
+      description: Inclua mensagens de erro do console (F12) e capturas de tela, se ajudarem.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Estado do módulo
+      description: |
+        Se a Central de correções mostra o botão "Relatar problema" na linha da correção (só aparece quando ela precisa de atenção), prefira ele, que abre a issue já preenchida.
+        Caso contrário, cole a saída de `copy(JSON.stringify(game.modules.get("t20-community-patches").api.status.map(({ id, mode, state }) => ({ id, mode, state }))))`, executado no console (F12). Ela traz só o id, o modo e o estado de cada correção, sem mensagens de erro que possam expor dados do seu mundo.
+      render: json
+  - type: input
+    id: versions
+    attributes:
+      label: Versões
+      description: Foundry, Tormenta20 e este módulo.
+      placeholder: Foundry 14.370, Tormenta20 1.6.7, módulo 1.4.1
+    validations:
+      required: true

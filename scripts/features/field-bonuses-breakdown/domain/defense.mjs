@@ -3,7 +3,7 @@ import { simulateNumericChanges } from "./numeric.mjs";
 import { EPSILON, TOTAL, signed } from "./shared.mjs";
 
 /**
- * The PV the helper leaves out when the Constituição it reads (value − bonus) is 0: preparePVPM (T20:18842) still
+ * The PV the helper leaves out when the Constituição it reads (value − bonus) is 0: preparePVPM (T20:18846) still
  * raises each level to at least 1 PV, but the helper only counts that inside its Constituição branch (`atributoSemBonus`, T20:3148).
  * @param {{classes: {inicial?: boolean, porNivel: number, niveis: number}[], nivel?: number, nivelPar?: number,
  *   nivelImpar?: number}} data  Classes in item order; sums of the prepared per-level bonuses.

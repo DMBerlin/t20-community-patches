@@ -84,7 +84,7 @@ export function expandWildcards(entries, keysOf) {
  * A subtract that would leave fewer than `min` elements fails validation in the core and is ignored.
  * @param {{label: string, value: unknown, hidden?: boolean}[]} seed  Elements already in the list (manual source values).
  * @param {object[]} entries  Annotated entries of one key.
- * @param {{min?: number}} [options]  The field's minimum length (1 for the PV/PM bonus lists, T20:18094).
+ * @param {{min?: number}} [options]  The field's minimum length (1 for the PV/PM lists of `schema.bonus`, T20:18096-18116).
  *   options.ordered: the entries are already in application order (recorded changes); only their order counts.
  * @returns {{label: string, value: unknown, hidden?: boolean}[]}
  */

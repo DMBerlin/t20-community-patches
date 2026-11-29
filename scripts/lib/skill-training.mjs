@@ -54,7 +54,7 @@ export function trainingGrants(effects = []) {
     .map(({ id, name, automatic, custo, kind }) => ({ id, name, automatic, custo, kind }));
 }
 
-/** Same truthiness as applyOnUseEffects (T20:6383: applied[ef.id]?.aplica). Returns the first applied grant. */
+/** Same truthiness as applyOnUseEffects (T20:5214: applied[ef.id]?.aplica). Returns the first applied grant. */
 export function appliedGrant(grants = [], applied = {}) {
   return grants.find((g) => !!applied?.[g.id]?.aplica) ?? null;
 }
@@ -74,7 +74,7 @@ export function isTrainedFor({ key, skill, config = {}, grants = [], applied = {
 }
 
 /**
- * The usage effects ActorT20#rollPericia collects for a skill (T20:7607-7616), as the ActiveEffect documents.
+ * The usage effects ActorT20#rollPericia collects for a skill (T20:6435-6445), as the ActiveEffect documents.
  * suppressed-usage-effects only filters inside the system's own call, so its filter is applied here explicitly.
  * @param {object} actor
  * @param {string} key

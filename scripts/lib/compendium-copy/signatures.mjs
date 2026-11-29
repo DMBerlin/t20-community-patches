@@ -56,7 +56,7 @@ export const change = (key, type, value, priority = null, phase = "initial") => 
 const setOf = (value) =>
   value && typeof value !== "string" && typeof value[Symbol.iterator] === "function" ? [...value].sort() : value;
 
-/** Fields of the Tormenta20 effect system model (T20:17545-17700) read by effectSignature. */
+/** Fields of the Tormenta20 effect system model (T20:16392-16548) read by effectSignature. */
 const EFFECT_SYSTEM_KEYS = new Set(["changes", "targets", "status", "onuse", "abilityUse", "aura", "identifier", "upgrade"]);
 
 /**

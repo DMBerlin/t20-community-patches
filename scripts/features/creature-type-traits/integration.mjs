@@ -1,5 +1,5 @@
 /** Foundry integration of the creature type traits rule (#50): the immunity getter, the notice and the damage wrapper. */
-import { markWrapper } from "../../lib/source.mjs";
+import { findDescriptor } from "../../lib/source.mjs";
 import { fromFactory } from "../../kernel/wrap.mjs";
 import { allActors } from "../../lib/actors.mjs";
 import {
@@ -149,15 +149,7 @@ function refreshActors(ctx) {
   }
 }
 
-function findDescriptor(proto, key) {
-  for (let p = proto; p; p = Object.getPrototypeOf(p)) {
-    const descriptor = Object.getOwnPropertyDescriptor(p, key);
-    if (descriptor) return descriptor;
-  }
-  return undefined;
-}
-
-/** The getter is a property, not a method, so it is replaced by defineProperty (marked) and not by ctx.wrap. */
+/** Without the getter, the rest of the rule still works; only the type immunities are disabled. */
 function installImmunityGetter(ctx, state) {
   const effectProto = ctx.platform.config.document("ActiveEffect")?.dataModels?.base?.prototype;
   const descriptor = effectProto && findDescriptor(effectProto, "isSuppressedByImunity");
@@ -165,10 +157,9 @@ function installImmunityGetter(ctx, state) {
     ctx.log.warn("BaseEffect#isSuppressedByImunity not found; type immunities are disabled");
     return;
   }
-  Object.defineProperty(effectProto, "isSuppressedByImunity", {
-    configurable: true,
-    enumerable: descriptor.enumerable ?? false,
-    get: markWrapper(typeImmunityGetter(descriptor.get, state.enabled), descriptor.get)
+  const immune = typeImmunityGetter(descriptor.get, state.enabled);
+  ctx.wrapGetter(effectProto, "isSuppressedByImunity", function () {
+    return immune.call(this);
   });
 }
 

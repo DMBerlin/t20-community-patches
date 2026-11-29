@@ -82,6 +82,26 @@ test("a lateProbe that throws does not block the late summary of the others", as
   assert.equal(deps.platform.notes.length, 1);
 });
 
+test("late probes that settle together keep every record, even when the save is asynchronous", async () => {
+  const late = async () => ({ bug: "fixed", confidence: "low" });
+  const deps = setup({
+    features: [{ ...patchB, id: "patch-a", lateProbe: late }, { ...patchB, lateProbe: late }],
+    status: [
+      { id: "patch-a", kind: "patch", mode: "auto", state: "applied" },
+      { id: "patch-b", kind: "patch", mode: "auto", state: "applied" }
+    ]
+  });
+  // Like Foundry, the stored value only changes once the write resolves.
+  const { settings } = deps.platform;
+  const set = settings.set;
+  settings.set = (key, value) => new Promise((resolve) => setImmediate(() => resolve(set(key, value))));
+  await runReady(deps);
+  for (let i = 0; i < 10; i++) await flushPromises();
+  const saved = settings.get(SETTINGS.lastStatus);
+  assert.equal(saved["patch-a"].state, "suspected-fixed");
+  assert.equal(saved["patch-b"].state, "suspected-fixed");
+});
+
 test("a player gets no notification and nothing is migrated or saved", async () => {
   const deps = setup({ isGM: false });
   await runReady(deps);

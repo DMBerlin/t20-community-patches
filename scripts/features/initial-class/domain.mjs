@@ -79,7 +79,7 @@ export function initialUpdatesOnChange(classes, selfId, marked) {
 
 /**
  * Values of system.inicial for the classes of one creation operation, in order: only the first class is initial,
- * and only when the actor had no class (the system's own rule for the first drop, `system.inicial`, T20:13191).
+ * and only when the actor had no class (the system's own rule for the first drop, `system.inicial`, T20:13195).
  * @param {boolean} actorHasClass  Whether the actor already has a class.
  * @param {number} count           Number of classes accepted in the operation.
  * @returns {boolean[]}

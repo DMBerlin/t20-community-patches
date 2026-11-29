@@ -25,7 +25,9 @@ const platform = createPlatform();
 const status = [];
 
 /** Services, installed on demand before the first feature that declares them. */
-const services = createServiceRegistry(SERVICES, (service) => createServiceContext(platform, service, { wraps }));
+const services = createServiceRegistry(SERVICES, (service) => createServiceContext(platform, service, { wraps }), {
+  transaction: wraps.transaction
+});
 
 /** Declared runtime dependencies between features (`interactsWith`), read from the status after the boot. */
 const features = createFeatureDirectory({
@@ -84,6 +86,7 @@ platform.hooks.once("init", () => {
       registerSetting: (spec) =>
         registerFeatureSetting(platform.settings.register, spec, { platform, listeners: settingListeners }),
       services,
+      transaction: wraps.transaction,
       log: platform.log
     })
   );

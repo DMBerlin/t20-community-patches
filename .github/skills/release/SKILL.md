@@ -121,7 +121,7 @@ Se o `run` vier vazio, espere mais alguns segundos e repita o `gh run list`.
 ### Se o pipeline falhar
 
 Leia o log (`gh run view "$run" --log-failed -R DMBerlin/t20-community-patches`) e classifique:
-- **falha transitória** (rede, runner): `gh run rerun "$run" --failed` e acompanhe de novo;
+- **falha transitória** (rede, runner): `gh run rerun "$run" --failed` e acompanhe de novo. Se a release já saiu e só o job `verify` falhou, o rerun refaz apenas a verificação; o job `release` não pode rodar de novo para uma tag já publicada, porque a guarda a recusa;
 - **falha real** antes de publicar (validação, testes, empacotamento): a tag já é pública e não deve ser movida. Explique a causa ao usuário, corrija na `main` com um commit próprio e publique uma nova versão patch (`<x.y.z+1>`) rodando esta skill de novo. Se a GitHub Release chegou a ser criada incompleta, peça confirmação antes de apagá-la (`gh release delete v<x.y.z> --yes`), mantendo a tag.
 
 ## 6. Formulário do Foundry (Add Version)

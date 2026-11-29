@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import globals from "globals";
 import layerBoundaries from "./tools/eslint/layer-boundaries.mjs";
 import noFoundryGlobals from "./tools/eslint/no-foundry-globals.mjs";
+import noModuleState from "./tools/eslint/no-module-state.mjs";
 
 // Globais do Foundry (e do Handlebars que ele expõe): permitidas só na plataforma.
 const FOUNDRY = ["game", "CONFIG", "ui", "foundry", "canvas", "Hooks", "CONST", "Roll", "ChatMessage", "Actor", "Item", "Handlebars"];
@@ -16,7 +17,7 @@ const LAYERED = [
 ];
 // Globais do Foundry só em scripts/platform/ (#86, #89): o resto de scripts/ recebe tudo pela plataforma.
 const NO_GLOBALS = ["scripts/kernel/**", "scripts/services/**", "scripts/lib/**", "scripts/features/**", "scripts/apps/**", "scripts/*.mjs"];
-const t20 = { rules: { "layer-boundaries": layerBoundaries, "no-foundry-globals": noFoundryGlobals } };
+const t20 = { rules: { "layer-boundaries": layerBoundaries, "no-foundry-globals": noFoundryGlobals, "no-module-state": noModuleState } };
 
 export default [
   { ignores: ["node_modules/**", "dist/**", ".work/**", ".work-archive/**"] },
@@ -55,6 +56,12 @@ export default [
     files: ["scripts/**/*.mjs"],
     plugins: { t20 },
     rules: { "t20/layer-boundaries": "error" }
+  },
+  // Estado de execução nasce no install(ctx), nunca no topo do módulo (tools/eslint/no-module-state.mjs).
+  {
+    files: ["scripts/features/**", "scripts/services/**", "scripts/lib/**"],
+    plugins: { t20 },
+    rules: { "t20/no-module-state": "error" }
   },
   {
     files: ["tests/**", "tools/**", ".github/**", "eslint.config.mjs"],

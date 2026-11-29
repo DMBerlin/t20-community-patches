@@ -7,7 +7,7 @@
  * - It finds the actor with `game.actors.get(sheet.actor._id)` before `fromUuidSync(sheet.uuid)`. The sheet of an
  *   unlinked token has the base actor's _id, so every breakdown of that sheet shows the base actor's data.
  * - The Defesa branch never lists `defesa.condi`, the Defesa penalty of conditions (Desprevenido, Cego, Enredado,
- *   Vulnerável…), which prepareDefense adds to the value (`defesa.condi`, T20:18751).
+ *   Vulnerável…), which prepareDefense adds to the value (`defesa.condi`, T20:18755).
  *
  * Fix: for a token sheet the helper receives a root whose actor has no _id, so it resolves the sheet's own actor by
  * uuid; the Defesa breakdown gets a "Condição" line before the total, which is corrected. Each part is installed

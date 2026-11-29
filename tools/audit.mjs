@@ -19,7 +19,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { PATCHES } from "../scripts/features/patches.mjs";
@@ -39,12 +39,13 @@ function readJson(path, fallback) {
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : fallback;
 }
 
-/** Every .mjs file under a feature folder, in a stable order. */
+/** Every .mjs file under a feature folder, in a stable order: path relative to the repository → text. */
 function featureSources(dir) {
-  return readdirSync(dir, { recursive: true })
-    .filter((name) => String(name).endsWith(".mjs"))
-    .sort()
-    .map((name) => readFileSync(join(dir, String(name)), "utf8"));
+  const names = readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter((name) => name.endsWith(".mjs"))
+    .sort();
+  return Object.fromEntries(names.map((name) => [relative(ROOT, join(dir, name)), readFileSync(join(dir, name), "utf8")]));
 }
 
 function indexPath(id) {
@@ -83,12 +84,12 @@ function promote(report, { json, write, command }) {
   return plan.rows.some((row) => row.action === "review") ? 1 : 0;
 }
 
-/** Text of each patch: all files of scripts/features/<id>/. */
+/** Files of each patch: all of scripts/features/<id>/. */
 function patchFiles() {
   const files = {};
   for (const patch of PATCHES) {
     const dir = join(ROOT, "scripts/features", patch.id);
-    if (existsSync(dir)) files[patch.id] = featureSources(dir).join("\n");
+    if (existsSync(dir)) files[patch.id] = featureSources(dir);
   }
   return files;
 }

@@ -3,9 +3,6 @@ import { relabelPendingMarker, sustainCostIsPerMarker, unifySustainedOrigins, wr
 
 export const ON_SUSTAIN = "ChatMessageT20._onSustainEffect";
 
-const queues = new Map();
-const labels = new Map();
-
 /** @param {import("../../kernel/feature.mjs").FeatureContext} ctx */
 export function install(ctx) {
   const ItemClass = ctx.platform.classes.item;
@@ -14,6 +11,9 @@ export function install(ctx) {
   const preCreate = EffectClass?.prototype?._preCreate;
   if (typeof displayCard !== "function") throw new Error("ItemT20#displayCard not found");
   if (typeof preCreate !== "function") throw new Error("ActiveEffect#_preCreate not found");
+  /** Creations queued by origin, and the marker labels of the creations in progress. */
+  const queues = new Map();
+  const labels = new Map();
 
   ctx.wrap(ItemClass.prototype, "displayCard", function (displayCard, config, ...rest) {
     try {

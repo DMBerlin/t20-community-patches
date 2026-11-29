@@ -70,7 +70,7 @@ function ruleByIdentity(info, rules) {
   return rules.find((r) => itemName === r.item && effectName === r.effect);
 }
 
-/** Same test as the system (prepareDefense's `equipado2.slot` filter, T20:18728-18730, and `areEffectsSuppressed`, T20:6914-6920). */
+/** Same test as the system (prepareDefense's `equipado2.slot` filter, T20:18733-18735, and `areEffectsSuppressed`, T20:6914-6920). */
 export function isEquipped(item, slots) {
   return Boolean(slots ? Number(item?.system?.equipado2?.slot) : item?.system?.equipado);
 }
@@ -93,7 +93,7 @@ export function isLightWeapon(weapon) {
   return weapon?.system?.empunhadura === "leve" || Boolean(weapon?.system?.propriedades?.leve);
 }
 
-/** A two-handed weapon always uses both hands; otherwise it is the "Equipar em Duas Mãos" state (`equipado2.slot`, T20:7384). */
+/** A two-handed weapon always uses both hands; otherwise it is the "Equipar em Duas Mãos" state (`equipado2.slot`, T20:7388). */
 export function usesTwoHands(weapon, slots) {
   if (weapon?.system?.empunhadura === "duas") return true;
   return slots ? Math.floor(Number(weapon?.system?.equipado2?.slot)) === 12 : weapon?.system?.equipado === 2;
@@ -219,10 +219,3 @@ export function diagnose(documentSource, baseSource) {
   return { bug: "present", confidence: "low", evidence: "isSuppressed ignores armor, shields and wielded weapons" };
 }
 
-export function findDescriptor(proto, key) {
-  for (let p = proto; p; p = Object.getPrototypeOf(p)) {
-    const descriptor = Object.getOwnPropertyDescriptor(p, key);
-    if (descriptor) return descriptor;
-  }
-  return undefined;
-}

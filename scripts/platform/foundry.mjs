@@ -4,6 +4,7 @@
  * Methods of game.settings, game.i18n, Hooks and ui.notifications are always called on their owner, never detached.
  */
 import { MODULE_ID } from "../lib/module.mjs";
+import { hasStoredWorldValues, isStoredWorldSetting } from "../lib/stored-settings.mjs";
 import { unwrap } from "../lib/source.mjs";
 import { findClassMember, parseMethodLabel } from "../lib/method-label.mjs";
 import { createConfig, createCore, createDocuments, createHandlebars, settingsOf } from "./ports.mjs";
@@ -241,10 +242,10 @@ export function createPlatform() {
       registerMenu: (key, spec) => game.settings.registerMenu(MODULE_ID, key, spec),
       get: (key) => game.settings.get(MODULE_ID, key),
       set: (key, value) => game.settings.set(MODULE_ID, key, value),
-      /** Whether the world storage holds any setting of this module. It exists before "init" (ClientSettings). */
-      hasStoredWorldValues: () => !!game.settings.storage.get("world")?.find((s) => s.key?.startsWith(`${MODULE_ID}.`)),
+      /** Whether the world storage holds a world-scoped setting of this module. It exists before "init" (ClientSettings). */
+      hasStoredWorldValues: () => hasStoredWorldValues(game.settings.storage.get("world"), MODULE_ID),
       /** Whether a world setting of this module is saved, and not just its default. */
-      isStored: (key) => !!game.settings.storage.get("world")?.find((s) => s.key === `${MODULE_ID}.${key}`)
+      isStored: (key) => isStoredWorldSetting(game.settings.storage.get("world"), MODULE_ID, key)
     }),
     i18n: Object.freeze({
       localize: (key) => game.i18n.localize(key),

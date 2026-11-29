@@ -12,10 +12,8 @@ function correct(effect, penaltyFix) {
 }
 
 const ITEM_FIELDS = { maxAtr: "system.armadura.maxAtr", espacos: "system.espacos" };
-/** Values this patch set in memory on each prepared item, by path. */
-const itemOverrides = new WeakMap();
 
-function correctItemData(item, utils) {
+function correctItemData(item, utils, itemOverrides) {
   const system = item._source?.system;
   if (!system || !item.system) return;
   const fixed = correctItem({
@@ -50,8 +48,12 @@ function setItemFields(item, fixed, previous, { getProperty, setProperty }) {
 export function install(ctx) {
   const penaltyFixApplied = () => !!ctx.features?.isActive("armor-penalty-reduction");
   const EffectClass = ctx.platform.classes.activeEffect;
-  const original = EffectClass.prototype.prepareBaseData;
-  if (typeof original !== "function") throw new Error("ActiveEffect#prepareBaseData not found");
+  const ItemClass = ctx.platform.classes.item;
+  // Both targets are checked before the first wrapper, so a failed install leaves nothing behind.
+  if (typeof EffectClass?.prototype?.prepareBaseData !== "function") throw new Error("ActiveEffect#prepareBaseData not found");
+  if (typeof ItemClass?.prototype?.prepareBaseData !== "function") throw new Error("Item#prepareBaseData not found");
+  /** Values this patch set in memory on each prepared item, by path. */
+  const itemOverrides = new WeakMap();
 
   ctx.wrap(EffectClass.prototype, "prepareBaseData", function (original, ...args) {
     try {
@@ -62,12 +64,9 @@ export function install(ctx) {
     return original.apply(this, args);
   });
 
-  const ItemClass = ctx.platform.classes.item;
-  const originalItem = ItemClass.prototype.prepareBaseData;
-  if (typeof originalItem !== "function") throw new Error("Item#prepareBaseData not found");
   ctx.wrap(ItemClass.prototype, "prepareBaseData", function (originalItem, ...args) {
     try {
-      correctItemData(this, ctx.platform.utils);
+      correctItemData(this, ctx.platform.utils, itemOverrides);
     } catch (err) {
       ctx.log.warn("could not correct the item", this?.uuid, err);
     }

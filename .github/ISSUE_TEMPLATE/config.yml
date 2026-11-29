@@ -1,0 +1,10 @@
+# Issues em branco continuam liberadas: o botão "Relatar problema" da Central abre /issues/new com título e corpo
+# preenchidos (scripts/kernel/center.mjs), inclusive nas versões já publicadas.
+blank_issues_enabled: true
+contact_links:
+  - name: Bug do próprio sistema Tormenta20
+    url: https://gitlab.com/vizael/Tormenta20/-/issues
+    about: Bugs que só o sistema pode corrigir também devem ser relatados no repositório do Tormenta20.
+  - name: Vulnerabilidade de segurança
+    url: https://github.com/DMBerlin/t20-community-patches/security/advisories/new
+    about: Relate em particular, nunca numa issue pública.

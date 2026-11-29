@@ -18,20 +18,6 @@ export function isTrackableUsageEffect(effect) {
 }
 
 /**
- * Finds a property descriptor along the prototype chain.
- * @param {object} proto
- * @param {string} key
- * @returns {PropertyDescriptor|undefined}
- */
-export function findDescriptor(proto, key) {
-  for (let p = proto; p; p = Object.getPrototypeOf(p)) {
-    const descriptor = Object.getOwnPropertyDescriptor(p, key);
-    if (descriptor) return descriptor;
-  }
-  return undefined;
-}
-
-/**
  * Asks the effect class whether an enabled temporary usage effect on an actor is expiry-trackable.
  * Only the eligibility inputs are stubbed; `active`, `isUsage` and the tracking getter run the real code.
  * @param {object} proto                 ActiveEffect document class prototype.

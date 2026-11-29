@@ -8,15 +8,13 @@ import {
   petrifiedLookup
 } from "./domain.mjs";
 
-const tracker = createReductionTracker();
-
 function actorOf(effect) {
   const parent = effect?.parent;
   return parent?.documentName === "Item" ? parent.parent : parent;
 }
 
 /** @param {import("../../kernel/feature.mjs").FeatureContext} ctx */
-function wrapApplyActiveEffects(ctx, actorProto) {
+function wrapApplyActiveEffects(ctx, actorProto, tracker) {
   ctx.wrap(actorProto, "applyActiveEffects", function (applyEffects, phase, ...args) {
     if (phase !== "initial") return applyEffects.call(this, phase, ...args);
     try {
@@ -48,7 +46,8 @@ export function install(ctx) {
   if (typeof shouldApply !== "function") throw new Error("ActiveEffect#shouldApplyChange not found");
   if (typeof applyEffects !== "function") throw new Error("Actor#applyActiveEffects not found");
 
-  wrapApplyActiveEffects(ctx, actorProto);
+  const tracker = createReductionTracker();
+  wrapApplyActiveEffects(ctx, actorProto, tracker);
 
   ctx.wrap(EffectClass.prototype, "shouldApplyChange", function (shouldApply, change, ...args) {
     const result = shouldApply.call(this, change, ...args);

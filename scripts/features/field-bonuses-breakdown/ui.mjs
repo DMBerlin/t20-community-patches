@@ -121,7 +121,7 @@ export function defenseSourcesHTML(env, html, actor) {
     sourceOutros: source.outros,
     outrosChanges: changes.outros,
     preparedOutros: defesa.outros,
-    // NpcData#prepareBaseData resets `defesa.condi` before the effects (T20:19076).
+    // NpcData#prepareBaseData resets `defesa.condi` before the effects (T20:19080).
     condiBase: actor.type === "npc" ? 0 : source.condi,
     condiChanges: changes.condi,
     preparedCondi: defesa.condi,
@@ -141,7 +141,7 @@ export function defenseSourcesHTML(env, html, actor) {
   });
 }
 
-/** Equipped items as the helper and AttributesFields.prepareDefense (T20:18717) filter them. */
+/** Equipped items as the helper and AttributesFields.prepareDefense (T20:18721) filter them. */
 function equippedItems(env, actor) {
   const slots = env.equipmentSlots();
   return (actor.itemTypes?.equipamento ?? [])

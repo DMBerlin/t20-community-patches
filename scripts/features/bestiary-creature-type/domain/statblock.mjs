@@ -22,8 +22,8 @@ const afterNd = (tokens) => {
  *  - own: the classification words;
  *  - prefix: the tokens the original read before them (name words);
  *  - read: the tokens of own the original read (its result on them is what it "read" from the classification).
- * The original reads the first line as the `name` (T20:10277), and _parseStatblock joins a line starting in lower case
- * to the previous one (T20:10144). When the text the original reads starts on the name line, only the tokens after
+ * The original reads the first line as the `name` (T20:10281), and _parseStatblock joins a line starting in lower case
+ * to the previous one (`statblock.value` replace, T20:10147-10148). When the text the original reads starts on the name line, only the tokens after
  * "ND <value>" are the classification. When a blank line separates the classification from "Iniciativa", the original
  * reads only the empty line; the classification is then the last line with text before it. With no ND on the name
  * line (a name with "Especial…"), null keeps the official behavior.
@@ -52,7 +52,7 @@ function labelField(t, types, roles, sizes) {
   return sizes[t] ? "size" : null;
 }
 
-/** What the original loop does with the tokens: exact match against the localized labels (T20:10304-10331). */
+/** What the original loop does with the tokens: exact match against the localized labels (`cType` loop, T20:10298-10335). */
 export function simulateOriginal(tokens, { types = {}, roles = {}, sizes = {} } = {}) {
   const invert = (labels) => Object.fromEntries(Object.entries(labels).map(([key, value]) => [value, key]));
   const cType = invert(types);

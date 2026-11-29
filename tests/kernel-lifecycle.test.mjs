@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { bootFeatures } from "../scripts/kernel/lifecycle.mjs";
+import { createWrapRegistry } from "../scripts/kernel/wrap.mjs";
 
 const SYSTEM = { id: "tormenta20", version: "1.6.6" };
 const affected = { minimum: "1.6.5", maximum: "1.6.6" };
@@ -112,4 +113,29 @@ test("a rule whose setting fails to register is not installed", () => {
 test("install receives the context built for its own feature, in declaration order", () => {
   const { calls } = boot([rule("x"), patch("y", { isNeeded: () => true }), rule("z")]);
   assert.deepEqual(calls, [["x", "x"], ["y", "y"], ["z", "z"]]);
+});
+
+test("with the wrapper transaction, an install that fails midway leaves no wrapper behind", () => {
+  const wraps = createWrapRegistry();
+  class Effect {}
+  const prepare = () => {};
+  Effect.prototype.prepare = prepare;
+  const locked = {};
+  Object.defineProperty(locked, "prepare", { value: () => {}, writable: false });
+  const install = () => {
+    wraps.wrap(Effect.prototype, "prepare", "half", (original) => original());
+    wraps.wrap(locked, "prepare", "half", (original) => original());
+  };
+  const status = bootFeatures({
+    features: [patch("half", { isNeeded: () => true, install })],
+    modeOf: () => "auto",
+    system: SYSTEM,
+    contextFor: (f) => ({ id: f.id }),
+    registerSetting: () => {},
+    transaction: wraps.transaction,
+    log: { info: () => {}, error: () => {} }
+  });
+  assert.equal(status[0].state, "error");
+  assert.equal(Effect.prototype.prepare, prepare);
+  assert.deepEqual(wraps.list(), []);
 });

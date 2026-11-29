@@ -1,6 +1,6 @@
 /**
  * Per-use attack outcome shared by attack-vs-defense (#42) and concealment-miss-chance (#49) (service, #87).
- * Keyed by the per-use clone created by ItemT20#roll (T20:8545), like the use-targets service.
+ * Keyed by the per-use clone created by ItemT20#roll (T20:7377), like the use-targets service.
  */
 
 /** The concealment checks of each use, in a store of its own. */

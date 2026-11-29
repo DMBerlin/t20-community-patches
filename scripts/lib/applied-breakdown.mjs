@@ -59,7 +59,7 @@ export function fieldsFromChanges(changes) {
 }
 
 /**
- * Item lines of the Defesa, in the helper's order: prepareDefense (T20:18733-18736) adds the first equipped armor,
+ * Item lines of the Defesa, in the helper's order: prepareDefense (T20:18737-18740) adds the first equipped armor,
  * the first shield and every accessory; the other armors and shields are muted ("not-counted"), and so are the
  * accessories a feature reported as cut.
  * @param {{id: string, name: string, tipo: string, value: number}[]} equipped  Equipped items, in itemTypes order.
@@ -96,7 +96,7 @@ export function suppressedLines(suppressed, keys) {
 }
 
 /**
- * The modifiedFields keys the helper lists for a skill (T20:3175-3209), besides its own `system.pericias.<key>.bonus`.
+ * The modifiedFields keys the helper lists for a skill (T20:3180-3209), besides its own `system.pericias.<key>.bonus`.
  * @param {string} key       Skill id.
  * @param {string} atributo  The skill's attribute.
  */

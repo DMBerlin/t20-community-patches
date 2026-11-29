@@ -30,7 +30,7 @@ export function prefixed(log, id) {
  * @param {import("../platform/foundry.mjs").Platform} platform
  * @param {import("./feature.mjs").Feature} feature
  * @param {object} kernel
- * @param {{wrap: Function}} kernel.wraps
+ * @param {{wrap: Function, wrapGetter: Function}} kernel.wraps
  * @param {ReturnType<import("./services.mjs").createServiceRegistry>} [kernel.services]
  * @param {ReturnType<import("./features.mjs").createFeatureDirectory>} [kernel.features]
  * @param {(name: string, value: object) => void} [kernel.publish]  Adds `api.<name>` (see main.mjs).
@@ -47,6 +47,7 @@ export function createFeatureContext(platform, feature, kernel) {
     log: prefixed(platform.log, feature.id),
     hooks: platform.hooks,
     wrap: (target, method, wrapper, options) => kernel.wraps.wrap(target, method, owner, wrapper, options),
+    wrapGetter: (target, key, wrapper, options) => kernel.wraps.wrapGetter(target, key, owner, wrapper, options),
     publish: (name, value) => {
       if (!kernel.publish) throw new Error(`${feature.id}: no module API to publish "${name}"`);
       kernel.publish(name, value);
@@ -79,7 +80,7 @@ function noFeatures(feature) {
  * Context of a service: same shape as a feature's, without settings; the service id owns its wrappers.
  * @param {import("../platform/foundry.mjs").Platform} platform
  * @param {{id: string}} service
- * @param {{wraps: {wrap: Function}}} kernel
+ * @param {{wraps: {wrap: Function, wrapGetter: Function}}} kernel
  * @returns {import("./services.mjs").ServiceContext}
  */
 export function createServiceContext(platform, service, kernel) {
@@ -88,6 +89,7 @@ export function createServiceContext(platform, service, kernel) {
     platform,
     log: prefixed(platform.log, service.id),
     hooks: platform.hooks,
-    wrap: (target, method, wrapper, options) => kernel.wraps.wrap(target, method, service.id, wrapper, options)
+    wrap: (target, method, wrapper, options) => kernel.wraps.wrap(target, method, service.id, wrapper, options),
+    wrapGetter: (target, key, wrapper, options) => kernel.wraps.wrapGetter(target, key, service.id, wrapper, options)
   });
 }

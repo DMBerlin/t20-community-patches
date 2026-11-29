@@ -38,6 +38,12 @@
       ]
     },
     {
+      "label": "ActorT20#modifiedFields",
+      "owners": [
+        "modified-fields-filter"
+      ]
+    },
+    {
       "label": "ActorT20#traverseEmbeddedDocuments",
       "owners": [
         "suppressed-usage-effects",
@@ -114,11 +120,23 @@
       ]
     },
     {
+      "label": "ActiveEffectT20#isSuppressed",
+      "owners": [
+        "conditional-powers"
+      ]
+    },
+    {
       "label": "ActiveEffectT20#_preCreate",
       "owners": [
         "usage-buff-templates",
         "sustained-spell-cost",
         "same-ability-stacking"
+      ]
+    },
+    {
+      "label": "ActiveEffectT20#isExpiryTrackable",
+      "owners": [
+        "temporary-usage-effect-expiry"
       ]
     },
     {
@@ -211,6 +229,30 @@
       "label": "ActorSheetT20#_onDragStart",
       "owners": [
         "item-effects-on-actor-sheet"
+      ]
+    },
+    {
+      "label": "BaseEffect#isSuppressedByUpgrade",
+      "owners": [
+        "condition-upgrade-chain"
+      ]
+    },
+    {
+      "label": "BaseEffect#isSuppressedByDuplicated",
+      "owners": [
+        "condition-upgrade-chain"
+      ]
+    },
+    {
+      "label": "BaseEffect#prepareBaseData",
+      "owners": [
+        "spell-compendium-data"
+      ]
+    },
+    {
+      "label": "BaseEffect#isSuppressedByImunity",
+      "owners": [
+        "creature-type-traits"
       ]
     },
     {
@@ -367,12 +409,6 @@
       ]
     },
     {
-      "label": "BaseEffect#prepareBaseData",
-      "owners": [
-        "spell-compendium-data"
-      ]
-    },
-    {
       "label": "StringField#_replaceDataRefs",
       "owners": [
         "skill-modifier-attributes"
@@ -509,9 +545,6 @@
   ],
   "noWraps": [
     "legacy-condition-status",
-    "condition-upgrade-chain",
-    "modified-fields-filter",
-    "temporary-usage-effect-expiry",
     "hide-legacy-upgrades",
     "segmented-scene-setting",
     "racial-attribute-choice"

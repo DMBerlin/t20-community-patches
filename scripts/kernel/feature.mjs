@@ -42,6 +42,8 @@
  * @property {import("../platform/foundry.mjs").Platform["hooks"]} hooks
  * @property {(target: object, method: string, wrapper: Function, options?: object) => Function} wrap
  *           Owner = wrapOwner ?? id.
+ * @property {(target: object, key: string, wrapper: (original: Function) => unknown, options?: object) => Function}
+ *           wrapGetter  Same, for a getter (declared on target or an ancestor); the wrapper gets the previous getter.
  * @property {(name: string, value: object) => void} publish  Publishes `api.<name>` (game.modules.get(…).api); a
  *           name already taken throws.
  * @property {(key: string) => unknown} setting  Value of a key declared in `settings`; any other key throws.

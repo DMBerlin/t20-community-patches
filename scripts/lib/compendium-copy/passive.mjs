@@ -39,7 +39,7 @@ export function appliesToSelf(effect) {
   return true;
 }
 
-/** Key a change really writes: ActiveEffectT20.applyChange sends a movement type to ".bonus" (add) or ".base" (T20:18143). */
+/** Key a change really writes: ActiveEffectT20.applyChange sends a movement type to ".bonus" (add) or ".base" (T20:16988). */
 export function effectiveKey(c) {
   const key = String(c?.key ?? "");
   if (!key.startsWith("system.attributes.movement") || !/(walk|fly|burrow|climb|swim)$/.test(key)) return key;

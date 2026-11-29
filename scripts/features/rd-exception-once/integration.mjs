@@ -27,7 +27,7 @@ export function install(ctx) {
   const known = sourceFingerprint(originalSource(ctx, original)) === KNOWN_APPLY_DAMAGE_V2;
   if (!known) ctx.log.warn("unrecognized applyDamageV2, not changing it");
 
-  // applyDamageV2 reads the resistances synchronously, before its first await (this.update, T20:6273), so the
+  // applyDamageV2 reads the resistances synchronously, before its first await (this.update, T20:6277), so the
   // prepared data can be restored as soon as the original returns its promise.
   ctx.wrap(prototype, "applyDamageV2", function (original, roll, ...args) {
     const [multiplier = 1, type = "dano", ...rest] = args;

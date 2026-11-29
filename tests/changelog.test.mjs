@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addEntry, compatibilityLine, cutRelease, nextVersion, releaseNotes, updateManifest } from "../tools/changelog.mjs";
+import { isReleaseVersion } from "../scripts/lib/version.mjs";
 
 const BASE = "# Changelog\n\nIntro.\n\n## Unreleased\n\n## v0.1.0 - 2026-01-01\n\n### Fixed\n\n- old / old\n";
 
@@ -53,4 +54,9 @@ test("records the declared compatibility in the released version and its notes",
   assert.equal(releaseNotes(text, "0.1.1"), `${line}\n\n### Fixed\n\n- new\n`);
   assert.match(addEntry(text, "Added", "next"), /## Unreleased\n\n### Added\n\n- next\n\n## v0\.1\.1/);
   assert.throws(() => compatibilityLine({ compatibility: { verified: "14" }, relationships: { systems: [] } }), /verified/);
+});
+
+test("a release version must be canonical X.Y.Z", () => {
+  for (const version of ["1.2", "v1.2.3", "01.2.3", "1.02.3", "1.2.3-rc.1"]) assert.equal(isReleaseVersion(version), false, version);
+  for (const version of ["0.0.1", "1.10.0", "10.0.20"]) assert.equal(isReleaseVersion(version), true, version);
 });

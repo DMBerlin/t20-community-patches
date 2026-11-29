@@ -65,11 +65,17 @@ function createNotifier({ platform, status }) {
     platform.notify[summary.level](message, { permanent: summary.permanent });
   };
 
-  const saveRecords = (records) =>
-    step(platform.log, "Failed to save the patch status", async () => {
-      const current = platform.settings.get(SETTINGS.lastStatus) ?? {};
-      await platform.settings.set(SETTINGS.lastStatus, { ...current, ...records });
-    });
+  // Late probes settle concurrently: each read-merge-write waits for the previous one, or only the last would persist.
+  let saving = Promise.resolve();
+  const saveRecords = (records) => {
+    saving = saving.then(() =>
+      step(platform.log, "Failed to save the patch status", async () => {
+        const current = platform.settings.get(SETTINGS.lastStatus) ?? {};
+        await platform.settings.set(SETTINGS.lastStatus, { ...current, ...records });
+      })
+    );
+    return saving;
+  };
 
   return { patchStatus, noteFor, notify, saveRecords };
 }

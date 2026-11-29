@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import patch from "../scripts/features/temporary-usage-effect-expiry/index.mjs";
-import { diagnose, findDescriptor, isTrackableUsageEffect } from "../scripts/features/temporary-usage-effect-expiry/domain.mjs";
-import { unwrap } from "../scripts/lib/source.mjs";
+import { diagnose, isTrackableUsageEffect } from "../scripts/features/temporary-usage-effect-expiry/domain.mjs";
+import { findDescriptor, unwrap } from "../scripts/lib/source.mjs";
 import { createFakeContext, createFakePlatform } from "./support/fake-platform.mjs";
 
 const usageEffect = (overrides = {}) => ({

@@ -11,7 +11,7 @@
  * - heavyArmor: with heavy armor the Defesa drops the attribute; prepareDefense adds clamp(attr, 0, maxAtr);
  * - defenseSources: the Defesa shows "Outros" as one aggregated number and the conditions as one line, so the player
  *   cannot tell which effect changes it nor why a condition did nothing;
- * - armorSlots: the Defesa lists every equipped item with a Defesa value, while AttributesFields.prepareDefense (T20:18717) only
+ * - armorSlots: the Defesa lists every equipped item with a Defesa value, while AttributesFields.prepareDefense (T20:18721) only
  *   adds the first armor and the first shield.
  *
  * modifiedFields also lists changes that never reached the actor (#91): the ones a feature cut (item-effective-stats,

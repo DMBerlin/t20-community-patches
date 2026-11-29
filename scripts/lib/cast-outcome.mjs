@@ -15,7 +15,7 @@ export function castFailed(options) {
 
 /**
  * Whether this displayCard call is a real use (ItemT20#roll): applyOnUseEffects always creates `options.effects`
- * (T20:6355-6356), and the sheet's "Mostrar no Chat" passes only `{ itemId }` (T20:13281). Read it before the original.
+ * (T20:5186-5187), and the sheet's "Mostrar no Chat" passes only `{ itemId }` (T20:12124). Read it before the original.
  */
 export function isCastUse(options) {
   return Array.isArray(options?.effects);

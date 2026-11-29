@@ -3,7 +3,7 @@
  * concealment-miss-chance, combat-maneuvers and nonlethal-attack.
  *
  * The targets of an item use are frozen when ItemT20#roll starts, before any attack or damage roll. ItemT20#roll
- * clones the item synchronously before its first await (T20:8545) and runs rollAttack, rollDamage and displayCard
+ * clones the item synchronously before its first await (T20:7377) and runs rollAttack, rollDamage and displayCard
  * on that clone, so the clone is bound to the frozen selection until the use ends.
  */
 import { USE_PURPOSES, targetRecord } from "../lib/targets.mjs";
@@ -135,7 +135,7 @@ export function createUseTargets(proto, userTargets, wrap) {
     /**
      * Records Defense adjustments of this use, per target TokenDocument UUID. Called before the original rollAttack.
      * Repeated calls accumulate; the same id on the same target is kept once (the first one wins).
-     * @param {object} item  The per-use clone created by ItemT20#roll (T20:8545).
+     * @param {object} item  The per-use clone created by ItemT20#roll (T20:7377).
      * @param {Map<string, DefenseAdjustment[]>} byTarget
      */
     addDefenseAdjustments(item, byTarget) {

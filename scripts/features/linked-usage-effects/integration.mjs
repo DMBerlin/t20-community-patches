@@ -1,7 +1,5 @@
 import { OwnChangeList, findLinkedCandidates, linkedValues } from "./domain.mjs";
 
-const warned = new Set();
-
 /** Every read of `system.changes` returns a fresh copy of the target's changes, and writes are ignored. */
 function isolateChanges(effect, utils) {
   const snapshot = utils.deepClone(effect._source?.system?.changes ?? []);
@@ -27,8 +25,8 @@ function injectLinked(ctx, rolled, usageEffect) {
     const candidates = findLinkedCandidates(source.effects, value, usageEffect.id);
     if (candidates.length !== 1) {
       const key = `${source.uuid}|${value}`;
-      if (candidates.length > 1 && !warned.has(key)) {
-        warned.add(key);
+      if (candidates.length > 1 && !ctx.state.warned.has(key)) {
+        ctx.state.warned.add(key);
         ctx.log.warn(`"${value}" is ambiguous in ${source.name}`);
       }
       continue;
@@ -55,6 +53,8 @@ export function install(ctx) {
   if (typeof ItemClass?.prototype?._allApplicableOnUseEffects !== "function") {
     throw new Error("Tormenta20 usage effect API not found");
   }
+  /** Ambiguous links already reported in this session. */
+  ctx.state.warned = new Set();
 
   // `this` is the rolled item's clone (ItemT20#roll); the live document is never touched.
   ctx.wrap(ItemClass.prototype, "_allApplicableOnUseEffects", function (original, ...args) {

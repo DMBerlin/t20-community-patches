@@ -1,5 +1,5 @@
-import { markWrapper } from "../../lib/source.mjs";
-import { IGNORE_ARMOR_TAG, diagnose, findDescriptor, isConditionSuppressed, ownsFanatic } from "./domain.mjs";
+import { findDescriptor } from "../../lib/source.mjs";
+import { IGNORE_ARMOR_TAG, diagnose, isConditionSuppressed, ownsFanatic } from "./domain.mjs";
 
 export const SOURCES = ["ActiveEffectT20#isSuppressed", "BaseEffect#isSuppressed"];
 
@@ -20,21 +20,17 @@ export function install(ctx) {
   const actorProto = platform.classes.actor?.prototype;
   if (typeof actorProto?.applyActiveEffects !== "function") throw new Error("Actor#applyActiveEffects not found");
 
-  Object.defineProperty(EffectClass.prototype, "isSuppressed", {
-    configurable: true,
-    enumerable: original.enumerable ?? false,
-    get: markWrapper(function () {
-      const suppressed = original.get.call(this);
-      if (suppressed) return suppressed;
-      try {
-        return isConditionSuppressed(this, equipmentSlots(platform));
-      } catch {
-        return suppressed;
-      }
-    }, original.get)
+  ctx.wrapGetter(EffectClass.prototype, "isSuppressed", function (get) {
+    const suppressed = get.call(this);
+    if (suppressed) return suppressed;
+    try {
+      return isConditionSuppressed(this, equipmentSlots(platform));
+    } catch {
+      return suppressed;
+    }
   });
 
-  // prepareMovement (T20:18761) runs in the TypeDataModel's prepareDerivedData, after the "initial" phase.
+  // prepareMovement (T20:18765) runs in the TypeDataModel's prepareDerivedData, after the "initial" phase.
   ctx.wrap(actorProto, "applyActiveEffects", function (applyEffects, phase, ...args) {
     const result = applyEffects.call(this, phase, ...args);
     if (phase === "initial") {

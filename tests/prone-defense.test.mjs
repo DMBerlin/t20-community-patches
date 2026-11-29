@@ -11,6 +11,7 @@ import {
 import patch from "../scripts/features/prone-defense/index.mjs";
 import { diagnoseProneChanges, isBuggyProneChange, toAdditive } from "../scripts/features/prone-defense/domain.mjs";
 import { createFakeContext, createFakePlatform, createTestKernel } from "./support/fake-platform.mjs";
+import { createWrapRegistry } from "../scripts/kernel/wrap.mjs";
 
 const change = (type, value, phase = "initial", extra = {}) => ({ key: OUTROS_KEY, type, value, phase, priority: 20, ...extra });
 
@@ -273,4 +274,15 @@ test("wrapper: the duplicated copy left out of the preparation is reported once 
     applied.changes(actor).map((c) => [c.key, c.type, c.value]),
     [[OUTROS_KEY, "add", -5]]
   );
+});
+
+test("install fails before any wrapper when ActiveEffect.applyChange is missing", () => {
+  const applyActiveEffects = () => {};
+  class Actor {}
+  Actor.prototype.applyActiveEffects = applyActiveEffects;
+  const wraps = createWrapRegistry();
+  const ctx = createFakeContext(patch, createFakePlatform({ classes: { actor: Actor, activeEffect: class {} } }), wraps);
+  assert.throws(() => patch.install(ctx), /ActiveEffect.applyChange not found/);
+  assert.equal(Actor.prototype.applyActiveEffects, applyActiveEffects);
+  assert.deepEqual(wraps.list(), []);
 });

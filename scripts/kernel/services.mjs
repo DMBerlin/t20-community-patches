@@ -12,13 +12,16 @@
  * @property {import("./context.mjs").FeatureLog} log
  * @property {import("../platform/foundry.mjs").Platform["hooks"]} hooks
  * @property {(target: object, method: string, wrapper: Function, options?: object) => Function} wrap  Owner = id.
+ * @property {(target: object, key: string, wrapper: Function, options?: object) => Function} wrapGetter  Owner = id.
  */
 
 /**
  * @param {Service[]} services
  * @param {(service: Service) => ServiceContext} contextFor
+ * @param {{transaction?: <T>(fn: () => T) => T}} [options]  Wrapper transaction (wraps.transaction): a service that
+ *   fails to install leaves no wrapper behind.
  */
-export function createServiceRegistry(services, contextFor) {
+export function createServiceRegistry(services, contextFor, { transaction = (fn) => fn() } = {}) {
   const definitions = new Map(services.map((service) => [service.id, service]));
   /** @type {Map<string, {api?: object, error?: unknown}>} */
   const installed = new Map();
@@ -31,7 +34,7 @@ export function createServiceRegistry(services, contextFor) {
     const service = definitions.get(id);
     if (!service) throw new Error(`Unknown service "${id}"`);
     try {
-      const api = Object.freeze(service.install(contextFor(service)) ?? {});
+      const api = transaction(() => Object.freeze(service.install(contextFor(service)) ?? {}));
       installed.set(id, { api });
       return api;
     } catch (err) {

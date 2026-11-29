@@ -1,0 +1,28 @@
+name: Melhoria ou regra do livro
+description: Proponha uma regra dos livros que o sistema não implementa ou uma melhoria neste módulo.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: O que você propõe
+      description: O comportamento desejado, do ponto de vista de quem joga ou mestra.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Base nas regras
+      description: Livro, página e o texto da regra. Indique se é uma regra opcional.
+  - type: textarea
+    id: today
+    attributes:
+      label: Como funciona hoje
+      description: O que o sistema faz hoje e por que isso não basta.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Observações
+      description: Alternativas, módulos que já fazem algo parecido, casos especiais.

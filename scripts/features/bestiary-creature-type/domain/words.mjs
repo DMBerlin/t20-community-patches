@@ -8,7 +8,7 @@ export const TYPE_WORDS = {
   "humanóide": "hum",
   monstro: "mon",
   "morto-vivo": "mor",
-  // "Morto-\nvivo": _parseStatblock removes a hyphen at a line break of `statblock.value` (T20:10143).
+  // "Morto-\nvivo": _parseStatblock removes a hyphen at a line break of `statblock.value` (T20:10147).
   mortovivo: "mor"
 };
 export const SIZE_WORDS = {

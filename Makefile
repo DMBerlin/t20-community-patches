@@ -10,8 +10,11 @@ help: ## List commands
 test: ## Run unit tests
 	@node --test "tests/*.test.mjs"
 
-lint: ## Lint (ESLint): layer boundaries, size and style
-	@npx --no-install eslint .
+# Ratchet: lower it when warnings are fixed, never raise it.
+LINT_MAX_WARNINGS := 110
+
+lint: ## Lint (ESLint): layer boundaries, size and style; fails above LINT_MAX_WARNINGS warnings
+	@npx --no-install eslint --max-warnings $(LINT_MAX_WARNINGS) .
 
 check: ## Syntax-check all scripts, lint, then run tests
 	@find scripts tools tests -name '*.mjs' | sort | while read -r f; do node --check "$$f" || exit 1; done

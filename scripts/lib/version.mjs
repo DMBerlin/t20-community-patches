@@ -15,6 +15,11 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+/** Canonical "X.Y.Z" (SemVer core, no leading zeros), the only form of the module's own versions and tags. */
+export function isReleaseVersion(version) {
+  return typeof version === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version);
+}
+
 /**
  * Whether the installed system version is inside the range known to contain the bug.
  * A patch is only applied inside this range, so an official fix in a newer release is never doubled.

@@ -12,10 +12,10 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isReleaseVersion } from "../scripts/lib/version.mjs";
 
 export const SECTIONS = ["Added", "Changed", "Fixed", "Security", "Removed"];
 const UNRELEASED = "## Unreleased";
-const SEMVER = /^\d+\.\d+\.\d+$/;
 
 /** Splits the changelog into the preamble and "## " blocks. */
 function blocks(text) {
@@ -105,7 +105,7 @@ export function compatibilityLine(manifest) {
 }
 
 export function cutRelease(text, version, date, compatibility) {
-  if (!SEMVER.test(version)) throw new Error(`Invalid version "${version}"`);
+  if (!isReleaseVersion(version)) throw new Error(`Invalid version "${version}"`);
   const parts = blocks(text);
   if (parts.some((b) => b.heading?.startsWith(`## v${version} `))) throw new Error(`v${version} already exists`);
   if (!Object.keys(unreleasedEntries(text)).length) throw new Error("Unreleased is empty: nothing to release");

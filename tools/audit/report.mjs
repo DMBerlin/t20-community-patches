@@ -36,8 +36,10 @@ function details(row) {
   for (const label of row.sources.changed) out.push(`  CHANGED: ${label}`);
   for (const label of row.sources.unrecorded) out.push(`  not in the baseline: ${label}`);
   for (const ref of row.refs) {
-    if (ref.status === "missing") out.push(`  MISSING T20:${ref.start} (line ${ref.fileLine}, \`${ref.anchor}\`)`);
-    if (ref.status === "shifted") out.push(`  shifted T20:${ref.start} → T20:${ref.line} (line ${ref.fileLine}, \`${ref.anchor}\`)`);
+    const where = `${ref.file ? `${ref.file}:` : "line "}${ref.fileLine}`;
+    if (ref.status === "missing") out.push(`  MISSING T20:${ref.start} (${where}, \`${ref.anchor}\`)`);
+    if (ref.status === "shifted") out.push(`  shifted T20:${ref.start} → T20:${ref.line} (${where}, \`${ref.anchor}\`)`);
+    if (ref.status === "no-anchor") out.push(`  no-anchor T20:${ref.start} (${where}: add a code name to the line)`);
   }
   return out;
 }

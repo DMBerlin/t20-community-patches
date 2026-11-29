@@ -3,8 +3,8 @@
  *
  * Bug: ItemT20#rollDamage (T20:7936-8019) adds "@danoALQ" to the damage of an alchemical item only when the actor
  * has a spell damage bonus (`modificadores.dano.mag`), instead of an alchemical damage bonus
- * (`modificadores.dano.alq`). The value of @danoALQ comes from `modificadores.dano.alq` (T20:5994), so an
- * "alq" bonus alone is never rolled. The healing branch checks `cura.alq` correctly (T20:7992).
+ * (`modificadores.dano.alq`). The value of @danoALQ comes from `modificadores.dano.alq` (T20:5998), so an
+ * "alq" bonus alone is never rolled. The healing branch checks `cura.alq` correctly (T20:7996).
  *
  * Fix: while the system rolls the damage of an alchemical item whose actor has "alq" bonuses and no "mag" bonus,
  * each plain damage roll receives the "@danoALQ" part the system would have added. The part is removed afterwards.

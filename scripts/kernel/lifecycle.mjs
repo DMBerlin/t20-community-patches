@@ -38,6 +38,9 @@ function ensureServices(feature, services) {
   }
 }
 
+/** Runs an install inside the wrapper transaction, if the kernel gave one: a failed install leaves no wrapper. */
+const atomically = (deps, fn) => (deps.transaction ? deps.transaction(fn) : fn());
+
 /** Mode and state of a patch, or an "error" entry when reading the mode or probing throws. */
 function resolvePatch(feature, deps) {
   const { modeOf, system, contextFor, log } = deps;
@@ -73,7 +76,7 @@ function bootPatch(feature, deps) {
     // Only an applied patch registers its settings (segmented-scene-setting's limit).
     registerAll(feature, registerSetting);
     ensureServices(feature, deps.services);
-    feature.install(ctx);
+    atomically(deps, () => feature.install(ctx));
     log.info(`Patch applied: ${feature.id} (${state}${describeDiagnosis(diagnosis)})`);
   } catch (err) {
     state = "error";
@@ -93,7 +96,7 @@ function bootRule(feature, deps, failed) {
   }
   try {
     ensureServices(feature, deps.services);
-    feature.install(contextFor(feature));
+    atomically(deps, () => feature.install(contextFor(feature)));
     return { ...entry, state: "installed" };
   } catch (err) {
     log.error(`Failed to install rule: ${feature.id}`, err);
@@ -112,6 +115,8 @@ function bootRule(feature, deps, failed) {
  * @param {(feature: import("./feature.mjs").Feature) => import("./feature.mjs").FeatureContext} deps.contextFor
  * @param {(spec: import("./feature.mjs").SettingSpec) => void} deps.registerSetting
  * @param {{ensure: (id: string) => object}} [deps.services]  Installs the declared services on demand.
+ * @param {<T>(fn: () => T) => T} [deps.transaction]  Wrapper transaction (wraps.transaction): undoes the wrappers of a
+ *   failed install.
  * @param {{info: Function, error: Function}} deps.log
  * @returns {StatusEntry[]}
  */

@@ -9,8 +9,6 @@ import {
   testPassed
 } from "./domain.mjs";
 
-const runForActor = createKeyedQueue();
-
 export const MANAGE_DOT = "CombatT20#_manageDOTEffects";
 
 /** @typedef {import("../../kernel/feature.mjs").FeatureContext} FeatureContext */
@@ -120,6 +118,7 @@ export function install(ctx) {
   if (typeof original !== "function") throw new Error("Tormenta20 ongoing damage API not found");
   const recognized = diagnoseDotSource(ctx.platform.sourceOf(original)).bug === "present";
   if (!recognized) ctx.log.warn("_manageDOTEffects not recognized; the conditions are left to the system");
+  const runForActor = createKeyedQueue();
 
   ctx.wrap(CombatClass.prototype, "_manageDOTEffects", async function (original, ...args) {
     const result = await original.apply(this, args);

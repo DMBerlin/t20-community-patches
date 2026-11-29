@@ -131,7 +131,7 @@ Escolher um perfil mostra os valores no formulário, sem salvar. Ao salvar, a Ce
 
 ## Desenvolvimento
 
-As convenções completas estão em [`AGENTS.md`](AGENTS.md).
+Para contribuir, comece pelo [`CONTRIBUTING.md`](CONTRIBUTING.md). As convenções completas estão em [`AGENTS.md`](AGENTS.md). Vulnerabilidades são relatadas em particular, como descrito no [`SECURITY.md`](SECURITY.md).
 
 - Cada correção fica numa pasta própria, `scripts/features/<id>/` (`index.mjs`, `domain.mjs` com a lógica pura e `integration.mjs` com a integração), e precisa ser registrada em `scripts/features/patches.mjs`, com:
   - `group`: um dos `GROUPS`;

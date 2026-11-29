@@ -10,6 +10,10 @@ Não edite as seções de versão à mão.
 
 ## Unreleased
 
+## v1.4.2 - 2026-11-29
+
+**Compatibilidade:** Foundry VTT (mínimo 14, verificado 14.370, máximo 14) · Tormenta20 (mínimo 1.6.5, verificado 1.6.7)
+
 ### Fixed
 
 - Qualidade (#99): o estado salvo dos patches não se perde quando duas gravações tardias se cruzam, e um mundo novo é detectado mesmo com configurações de usuário já gravadas; uma feature ou serviço que falha ao instalar desfaz os próprios wrappers, o estado de execução nasce no `install` e os getters do sistema passam pelo registro de wrappers (`ctx.wrapGetter`); a release recusa versões antigas ou malformadas e confere o download servido; o repositório ganhou guia de contribuição, modelos de issue e PR, política de segurança, código de conduta e CI com actions fixadas por SHA.

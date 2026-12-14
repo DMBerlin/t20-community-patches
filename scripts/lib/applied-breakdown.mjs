@@ -7,6 +7,9 @@
 /** modifiedFields keys the system's fieldBonuses helper reads as an ArrayField(StringField) of the actor. */
 const ARRAY_KEY =
   /^system\.(?:attributes\.(?:pv|pm)\.bonus\.(?:nivel|nivelPar|nivelImpar|total)|attributes\.defesa\.bonus|pericias\.[^.*]+\.bonus|modificadores\.pericias\.(?:geral|ataque|resistencia|semataque|atr\.[^.*]+))$/;
+/** Keys recorded only for the public API (apiVersion 1); the breakdowns never read them. */
+const EXTENDED_KEY =
+  /^system\.(?:atributos\.[^.*]+\.(?:base|racial|bonus|value)|attributes\.(?:defesa\.(?:base|atributo|pda|value)|cd|treino)|pericias\.[^.*]+\.(?:condi|pda|outros|treinado|atributo|size|value)|tracos\.tamanho)$/;
 export const OUTROS_KEY = "system.attributes.defesa.outros";
 export const CONDI_KEY = "system.attributes.defesa.condi";
 export const DEFENSE_BONUS_KEY = "system.attributes.defesa.bonus";
@@ -30,8 +33,17 @@ export function isArrayKey(key) {
  * condition fields.
  * @param {string} key
  */
-export function isTrackedKey(key) {
+export function isBreakdownKey(key) {
   return isArrayKey(key) || key === OUTROS_KEY || key === CONDI_KEY;
+}
+
+/**
+ * Whether the service records the changes applied to this key: the breakdown keys and the fields the public API
+ * exposes besides them (attributes, Defesa parts, CD, skill parts, size and training).
+ * @param {string} key
+ */
+export function isTrackedKey(key) {
+  return isBreakdownKey(key) || (typeof key === "string" && EXTENDED_KEY.test(key));
 }
 
 /**
@@ -54,7 +66,7 @@ export function keyReaches(pattern, key) {
  */
 export function fieldsFromChanges(changes) {
   const acc = {};
-  for (const ch of changes ?? []) (acc[ch.key] ??= []).push({ label: ch.label, value: ch.value, type: ch.type });
+  for (const ch of (changes ?? []).filter((c) => isBreakdownKey(c.key))) (acc[ch.key] ??= []).push({ label: ch.label, value: ch.value, type: ch.type });
   return acc;
 }
 
@@ -67,7 +79,7 @@ export function fieldsFromChanges(changes) {
  * @returns {{label: string, value: number, muted: boolean, reason?: string}[]}
  */
 export function defenseItemLines(equipped, suppressed = []) {
-  const lost = new Map((suppressed ?? []).filter((s) => s?.item?.accessory).map((s) => [s.item.id, s.reason]));
+  const lost = new Map((suppressed ?? []).filter((s) => s?.item?.accessory && s.key === DEFENSE_BONUS_KEY).map((s) => [s.item.id, s.reason]));
   const items = equipped ?? [];
   const armor = items.find((i) => ARMOR.has(i.tipo));
   const shield = items.find((i) => i.tipo === "escudo");

@@ -1,6 +1,6 @@
 import { resolveDataRefs } from "../../lib/data-refs.mjs";
 import { fieldTerms } from "../../lib/tooltip.mjs";
-import { fieldsFromChanges } from "../../lib/applied-breakdown.mjs";
+import { fieldsFromChanges, isBreakdownKey } from "../../lib/applied-breakdown.mjs";
 import {
   INPUT_PARTS,
   NOT_STACKING_KEY,
@@ -104,9 +104,11 @@ function shadowFields(env, actor, call) {
   const seeds = manualSeeds(env, actor, call);
   // The changes really applied in the last preparation; their keys are concrete (wildcards already expanded).
   const recorded = env.recordedChanges(actor);
-  const fields = normalizeModifiedFields(recorded ? fieldsFromChanges(recorded) : (actor.modifiedFields ?? {}), {
+  // The service also records keys the breakdowns never read (public API); the helper only sees its own keys.
+  const breakdownRecorded = recorded ? recorded.filter((c) => isBreakdownKey(c.key)) : null;
+  const fields = normalizeModifiedFields(breakdownRecorded ? fieldsFromChanges(breakdownRecorded) : (actor.modifiedFields ?? {}), {
     parts: recorded ? { ...parts, wildcard: false } : parts,
-    changes: recorded ?? effectChanges(actor),
+    changes: breakdownRecorded ?? effectChanges(actor),
     keysOf: (p) => proxyKeys(env, actor, p),
     evaluate: (formula) => env.evaluate(formula, rollData),
     resolve: (value) => env.dataRefs(value, rollData),

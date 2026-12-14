@@ -7,19 +7,35 @@
  * - the changes ActiveEffect.applyChangeField applied to the fields the breakdowns use;
  * - the contributions the features report as cut (reportSuppressed) or as added outside effects (contribute).
  *
- * The cycle opens when Actor#applyActiveEffects("initial") starts and is published when the "final" phase returns;
- * every report is made inside the core's own work (shouldApplyChange, applyChange, prepareDerivedData), after the
- * opening, whatever the order of the wrappers. A phase that throws discards the cycle and the previous one stays;
- * a phase run inside another one joins its cycle, which is settled when the outermost final call returns (the core's
- * own one, rejected as repeated, when final already ran nested in initial).
+ * The cycle opens when Actor#applyActiveEffects("initial") starts. Inside Actor#prepareData (the publication
+ * boundary) it is settled when the outermost prepareData returns: published when its final phase completed, discarded
+ * when anything threw (the previous one stays); a nested prepareData opens its own cycle, so the outer one it
+ * interrupted is never published with its changes repeated. A change the field rejects (applyChangeField returns
+ * undefined) is not recorded. Outside prepareData (a direct applyActiveEffects call, or a document
+ * class without prepareData) it is settled when the outermost final call returns, as before: a phase run inside
+ * another one joins its cycle, and the core's own final call, rejected as repeated, settles a final run nested in
+ * initial. Every report is made inside the core's own work (shouldApplyChange, applyChange, prepareDerivedData),
+ * after the opening, whatever the order of the wrappers.
+ *
+ * What is published is data only (scripts/lib/applied-record.mjs): deeply frozen records without documents, read by
+ * the breakdowns and by the public API (`api.appliedChanges(actor)`, through snapshot).
  */
 import { isTrackedKey } from "../lib/applied-breakdown.mjs";
+import { buildAppliedChangeRecord, buildContributionRecord, buildSuppressedRecord } from "../lib/applied-record.mjs";
 
 const EMPTY = Object.freeze([]);
 
-/** @typedef {{key: string, label: string, type: string, value: unknown, priority?: number, phase?: string}} AppliedChange */
-/** @typedef {{key: string, label: string, value: unknown, reason: string, item?: {id: string, accessory?: boolean}}} SuppressedEntry */
-/** @typedef {{path: string, label: string, value: number, owner: string}} Contribution */
+/**
+ * @typedef {ReturnType<typeof import("../lib/applied-record.mjs").changeMeta>} ChangeMeta
+ * @typedef {{key: string, label: string, type: string, rawValue: unknown, value: unknown, priority?: number,
+ *   phase?: string} & ChangeMeta} AppliedChange
+ * @typedef {{key: string, label: string, value: unknown, reason: string, item?: {id: string, accessory?: boolean},
+ *   effect?: object}} SuppressedReport  What a feature reports; `effect` is only read, never published.
+ * @typedef {{key: string, label: string, value: unknown, reason: string, item?: {id: string, accessory?: boolean},
+ *   type?: string, phase?: string, rawValue?: unknown} & Partial<ChangeMeta>} SuppressedEntry
+ * @typedef {{path: string, label: string, value: number, owner: string, labelKey?: string, itemId?: string,
+ *   target?: string}} Contribution
+ */
 
 /**
  * The change value with its data references resolved by the field, against the data the core used when applying it
@@ -39,7 +55,9 @@ function appliedValue(targetDoc, change, options) {
   }
 }
 
-const newCycle = () => ({
+/** @param {number} prepDepth  The Actor#prepareData nesting level that opened the cycle (0 outside it). */
+const newCycle = (prepDepth = 0) => ({
+  prepDepth,
   phase: null,
   depth: 0,
   failed: false,
@@ -47,31 +65,46 @@ const newCycle = () => ({
   changes: [],
   suppressed: [],
   contributions: new Map(),
-  origins: new WeakSet()
+  /** Keys already reported per origin object, in this cycle. */
+  origins: new Map()
 });
 
 /**
- * Wraps Actor#applyActiveEffects and ActiveEffect.applyChangeField. Without either method the API is inert: changes()
- * answers null and reports are ignored.
+ * Wraps Actor#prepareData (when it exists), Actor#applyActiveEffects and ActiveEffect.applyChangeField. Without
+ * applyActiveEffects or applyChangeField the API is inert: changes() and snapshot() answer null and reports are ignored.
  * @param {{actorProto?: object, EffectClass?: Function, wrap: Function, warn?: Function}} options
  */
 export function createAppliedChanges({ actorProto, EffectClass, wrap, warn = () => {} }) {
   /** @type {WeakMap<object, ReturnType<typeof newCycle>>} */
   const pending = new WeakMap();
-  /** @type {WeakMap<object, {changes: readonly AppliedChange[], suppressed: readonly SuppressedEntry[], contributions: Contribution[]}>} */
+  /** @type {WeakMap<object, Readonly<{changes: readonly AppliedChange[], suppressed: readonly SuppressedEntry[], contributions: readonly Contribution[]}>>} */
   const published = new WeakMap();
-  const open = (actor) => (actor && typeof actor === "object" ? pending.get(actor) : undefined);
+  /** Nesting depth of Actor#prepareData per actor: inside it, only its outermost call settles the cycle. */
+  const prepDepth = new WeakMap();
+  const open = (actor) => {
+    if (!actor || typeof actor !== "object") return undefined;
+    const cycle = pending.get(actor);
+    return cycle && cycle.prepDepth === (prepDepth.get(actor) ?? 0) ? cycle : undefined;
+  };
+  const inPrepare = (actor) => (prepDepth.get(actor) ?? 0) > 0;
   /** At the outermost call: a cycle with an error is discarded; one whose final phase completed is published. */
   const settle = (actor, cycle) => {
     if (pending.get(actor) !== cycle) return;
     if (cycle.failed) pending.delete(actor);
     if (cycle.failed || !cycle.finalDone) return;
     pending.delete(actor);
-    published.set(actor, {
-      changes: Object.freeze(cycle.changes),
-      suppressed: Object.freeze(cycle.suppressed),
-      contributions: [...cycle.contributions.values()]
-    });
+    published.set(
+      actor,
+      Object.freeze({
+        changes: Object.freeze(cycle.changes),
+        suppressed: Object.freeze(cycle.suppressed),
+        contributions: Object.freeze([...cycle.contributions.values()])
+      })
+    );
+  };
+  /** Settles from applyActiveEffects only outside prepareData; inside it, prepareData settles. */
+  const settleOutside = (actor, cycle) => {
+    if (!inPrepare(actor)) settle(actor, cycle);
   };
 
   const api = Object.freeze({
@@ -81,37 +114,64 @@ export function createAppliedChanges({ actorProto, EffectClass, wrap, warn = () 
     suppressed: (actor) => published.get(actor)?.suppressed ?? EMPTY,
     /** Contributions to `path` added outside effects in the last published cycle. */
     contributions: (actor, path) => (published.get(actor)?.contributions ?? EMPTY).filter((c) => c.path === path),
+    /** `{changes, suppressed, contributions}` of the last published cycle, deeply frozen; null before any. */
+    snapshot: (actor) => (actor && typeof actor === "object" ? (published.get(actor) ?? null) : null),
     /**
      * Reports a contribution cut during the actor's preparation; ignored outside a cycle.
      * @param {object} actor
-     * @param {SuppressedEntry} entry
-     * @param {object} [origin]  The object cut (stored change, item); reported once per cycle.
+     * @param {SuppressedReport} entry
+     * @param {object} [origin]  The object cut (stored change, item); each key is reported once per origin and cycle.
      */
     reportSuppressed(actor, entry, origin) {
       const cycle = open(actor);
       if (!cycle || !entry) return;
       if (origin && typeof origin === "object") {
-        if (cycle.origins.has(origin)) return;
-        cycle.origins.add(origin);
+        const keys = cycle.origins.get(origin) ?? new Set();
+        if (keys.has(entry.key)) return;
+        keys.add(entry.key);
+        cycle.origins.set(origin, keys);
       }
-      cycle.suppressed.push(Object.freeze({ ...entry }));
+      cycle.suppressed.push(buildSuppressedRecord(entry, origin, cycle.phase));
     },
     /**
      * Reports what a feature adds to a field outside effects; one entry per owner and path (the last one wins).
      * @param {object} actor
      * @param {string} path
-     * @param {{label: string, value: number, owner: string}} entry
+     * @param {{label: string, value: number, owner: string, labelKey?: string, itemId?: string, target?: string}} entry
      */
     contribute(actor, path, entry) {
       const cycle = open(actor);
       if (!cycle || !entry?.owner) return;
-      cycle.contributions.set(`${entry.owner}\u0000${path}`, Object.freeze({ path, label: entry.label, value: entry.value, owner: entry.owner }));
+      cycle.contributions.set(`${entry.owner}\u0000${path}`, buildContributionRecord(path, entry));
     }
   });
 
   if (typeof actorProto?.applyActiveEffects !== "function" || typeof EffectClass?.applyChangeField !== "function") {
     warn("Actor#applyActiveEffects or ActiveEffect.applyChangeField not found; the breakdowns keep modifiedFields");
     return api;
+  }
+
+  if (typeof actorProto.prepareData === "function") {
+    wrap(actorProto, "prepareData", function (prepareData, ...args) {
+      prepDepth.set(this, (prepDepth.get(this) ?? 0) + 1);
+      let ok = false;
+      try {
+        const result = prepareData.apply(this, args);
+        ok = true;
+        return result;
+      } finally {
+        const depth = prepDepth.get(this) - 1;
+        if (depth > 0) prepDepth.set(this, depth);
+        else prepDepth.delete(this);
+        const cycle = pending.get(this);
+        if (cycle && !ok) cycle.failed = true;
+        // The outermost call ends the preparation: whatever is still pending is published or discarded now.
+        if (!depth && cycle) {
+          settle(this, cycle);
+          pending.delete(this);
+        }
+      }
+    });
   }
 
   wrap(actorProto, "applyActiveEffects", function (applyActiveEffects, phase, ...args) {
@@ -124,11 +184,14 @@ export function createAppliedChanges({ actorProto, EffectClass, wrap, warn = () 
       const result = applyActiveEffects.call(this, phase, ...args);
       // Core's own final call (Actor#prepareData) after a final already run nested: the preparation is now over.
       const waiting = pending.get(this);
-      if (resolved === "final" && waiting && !waiting.depth) settle(this, waiting);
+      if (resolved === "final" && waiting && !waiting.depth) settleOutside(this, waiting);
       return result;
     }
-    // A nested call (another phase run during this one) joins the cycle; only the outermost call settles it.
-    if (resolved === "initial" && !pending.get(this)?.depth) pending.set(this, newCycle());
+    // A nested call (another phase run during this one) joins the cycle; only the outermost call settles it. An
+    // initial phase started by a nested prepareData opens its own cycle: the interrupted one is never published.
+    const level = prepDepth.get(this) ?? 0;
+    const current = pending.get(this);
+    if (resolved === "initial" && (!current?.depth || current.prepDepth !== level)) pending.set(this, newCycle(level));
     const cycle = pending.get(this);
     if (!cycle) return applyActiveEffects.call(this, phase, ...args);
     const previous = cycle.phase;
@@ -145,7 +208,7 @@ export function createAppliedChanges({ actorProto, EffectClass, wrap, warn = () 
       if (!ok) cycle.failed = true;
       else if (resolved === "final") cycle.finalDone = true;
       // A final run nested in the initial phase waits for the next final call, after prepareDerivedData.
-      if (!cycle.depth && (resolved === "final" || cycle.failed)) settle(this, cycle);
+      if (!cycle.depth && (resolved === "final" || cycle.failed)) settleOutside(this, cycle);
     }
     return result;
   });
@@ -158,20 +221,14 @@ export function createAppliedChanges({ actorProto, EffectClass, wrap, warn = () 
       const [targetDoc, change, options] = args;
       cycle = open(targetDoc);
       if (cycle?.phase && options?.modifyTarget !== false && isTrackedKey(change?.key)) {
-        record = Object.freeze({
-          key: change.key,
-          label: change.effect?.name,
-          type: change.type,
-          value: appliedValue(targetDoc, change, options),
-          priority: change.priority,
-          phase: change.phase ?? cycle.phase
-        });
+        record = buildAppliedChangeRecord(change, { value: appliedValue(targetDoc, change, options), phase: cycle.phase });
       }
     } catch (err) {
       warn("could not record a change", err);
     }
     const result = applyChangeField.apply(this, args);
-    if (record) cycle.changes.push(record);
+    // The core returns undefined for a change the field rejected (nothing applied); a no-op returns the value.
+    if (record && result !== undefined) cycle.changes.push(record);
     return result;
   });
 

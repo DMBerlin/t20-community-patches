@@ -38,6 +38,12 @@
       ]
     },
     {
+      "label": "ActorT20#prepareData",
+      "owners": [
+        "applied-changes"
+      ]
+    },
+    {
       "label": "ActorT20#modifiedFields",
       "owners": [
         "modified-fields-filter"

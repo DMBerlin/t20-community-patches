@@ -323,8 +323,8 @@ function documentClasses() {
       if (change.effect?.cut) return undefined;
       return this.applyChangeField(target, change, options);
     }
-    static applyChangeField() {
-      return undefined;
+    static applyChangeField(target, change) {
+      return change.value;
     }
   }
   class PreparedActor extends FakeActor {
@@ -647,4 +647,45 @@ test("applied: recorded changes are simulated in the order the core applied them
   ];
   assert.equal(simulateNumericChanges(0, outros, { ordered: true }).result, 3);
   assert.equal(simulateNumericChanges(0, outros).result, 5);
+});
+
+test("applied: keys recorded only for the public API never reach the helper's modifiedFields", () => {
+  const extended = ["system.pericias.luta.value", "system.atributos.for.value", "system.attributes.defesa.pda"];
+  const actor = makeActor({
+    effects: [effect("Bênção", [[LUTA, "add", "1"]]), effect("Extra", extended.map((key) => [key, "add", "2"]))]
+  });
+  const { helpers, platform, game } = setup(actor);
+  const kernel = install(platform, [patch]);
+  actor.applyActiveEffects("initial");
+  actor.applyActiveEffects("final");
+  assert.deepEqual(
+    kernel.service("applied-changes").changes(actor).map((c) => c.key),
+    [LUTA, ...extended],
+    "the service records them"
+  );
+  const seen = [];
+  const get = game.actors.get;
+  // The helper's own read of the actor: the shadow is in place only then.
+  game.actors.get = (id) => {
+    if (Object.hasOwn(actor, "modifiedFields")) seen.push(Object.keys(actor.modifiedFields));
+    return get(id);
+  };
+  for (const path of [LUTA, DEF]) render(helpers, actor, path);
+  assert.ok(seen.length > 0);
+  for (const keys of seen) assert.deepEqual(keys.filter((k) => extended.includes(k)), []);
+});
+
+test("applied: an accessory that lost only its armor penalty keeps its Defesa line", () => {
+  const options = { level: 1, items: [item("r1", "Anel de Proteção", "acessorio", 1), item("r2", "Manto de Proteção", "acessorio", 1)] };
+  const report = (actor, applied) =>
+    applied.reportSuppressed(actor, {
+      key: "system.attributes.defesa.pda",
+      label: "Manto de Proteção",
+      value: -1,
+      reason: "not-stacking",
+      item: { id: "r2", accessory: true }
+    });
+  const { after } = scenario(options, DEF, { prepare: true, report });
+  assert.ok(lines(after).includes("Manto de Proteção +1"));
+  assert.doesNotMatch(after, /NotStacking/);
 });

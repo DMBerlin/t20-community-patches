@@ -18,6 +18,7 @@ export default {
   issue: 35,
   system: { id: "tormenta20", affected: { minimum: "1.6.5", maximum: "1.6.7" } },
   probeKind: "behavior",
+  services: ["applied-changes"],
   sources: ["Tormenta20ItemData#prepareFinalAttributes", "CharacterData#prepareBaseData"],
   isNeeded,
   install

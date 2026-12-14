@@ -73,6 +73,12 @@
       ]
     },
     {
+      "label": "ActorT20#prepareDerivedData",
+      "owners": [
+        "spell-dc-bonus"
+      ]
+    },
+    {
       "label": "ActorT20#descanso",
       "owners": [
         "rest-recovery"

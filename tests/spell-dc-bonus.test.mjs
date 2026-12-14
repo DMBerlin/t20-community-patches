@@ -175,7 +175,7 @@ test("diagnoseSaveDC", () => {
 /*  Foundry integration                         */
 /* -------------------------------------------- */
 
-function withFoundry(prepareFinalAttributes, fn) {
+function withFoundry(prepareFinalAttributes, fn, { services, Actor } = {}) {
   class ItemData {}
   if (prepareFinalAttributes) ItemData.prototype.prepareFinalAttributes = prepareFinalAttributes;
   class SpellData extends ItemData {}
@@ -191,10 +191,11 @@ function withFoundry(prepareFinalAttributes, fn) {
     }
   }
   const platform = createFakePlatform({
-    classes: { item: Item },
+    classes: { item: Item, ...(Actor ? { actor: Actor } : {}) },
     config: { Item: { dataModels: { magia: SpellData } }, Actor: { dataModels: { character: CharacterData } } }
   });
-  const ctx = createFakeContext(patch, platform);
+  const kernel = { services: { ensure: (id) => services?.[id] ?? null } };
+  const ctx = createFakeContext(patch, platform, undefined, kernel);
   return fn({ ctx, ItemData, CharacterData, Item, setList: (l) => (list = l) });
 }
 
@@ -316,4 +317,33 @@ test("install(): save DC of characters and NPCs", () => {
     assert.equal(dc(npc, "magia", { atributo: "", bonus: 2 }), 22);
     assert.equal(dc({ type: "npc", system: { attributes: { cd: 26 } } }, "magia", { atributo: "", bonus: 0 }), 26);
   });
+});
+
+test("install(): reports Fortalecimento Arcano contribution to applied-changes during prepareDerivedData", () => {
+  class FakeActor {
+    prepareDerivedData() {}
+  }
+  const contributed = [];
+  const applied = {
+    contribute(actor, path, entry) {
+      contributed.push({ actor, path, entry });
+    }
+  };
+  withFoundry(compile(SOURCE_165), ({ ctx, CharacterData }) => {
+    patch.install(ctx);
+
+    const arcanista = cls("Arcanista", 5, ID.arcanista);
+    const a = empowerment("a");
+    const actor = Object.assign(new FakeActor(), character([arcanista, a]));
+    assert.equal(prepare(CharacterData, actor), 13);
+    actor.prepareDerivedData();
+    assert.equal(contributed.length, 1);
+    assert.equal(contributed[0].actor, actor);
+    assert.equal(contributed[0].path, "system.attributes.cd");
+    assert.deepEqual(contributed[0].entry, {
+      label: "Fortalecimento Arcano",
+      value: 1,
+      owner: "spell-dc-bonus"
+    });
+  }, { Actor: FakeActor, services: { "applied-changes": applied } });
 });

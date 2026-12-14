@@ -18,6 +18,39 @@ function itemDataPrototype(ctx) {
   return proto ?? null;
 }
 
+function applyEmpowerment(characterData, empowermentByActor) {
+  const actor = characterData.parent;
+  const items = actor?.items;
+  const empowerments = Number.isFinite(characterData.attributes?.cd) ? findArcaneEmpowerments(items) : [];
+  if (!empowerments.length) {
+    if (actor) empowermentByActor.delete(actor);
+    return;
+  }
+  const bonus = arcaneEmpowermentBonus(casterProgress(items));
+  characterData.attributes.cd += bonus;
+  if (actor && bonus) {
+    empowermentByActor.set(actor, { label: empowerments[0]?.name || "Fortalecimento Arcano", value: bonus });
+  }
+}
+
+function wrapEmpowermentContribution(ctx, empowermentByActor) {
+  const applied = ctx.services["applied-changes"] ?? null;
+  const ActorClass = ctx.platform.classes.actor;
+  if (!applied || typeof ActorClass?.prototype?.prepareDerivedData !== "function") return;
+  ctx.wrap(ActorClass.prototype, "prepareDerivedData", function (prepareDerivedData, ...args) {
+    const result = prepareDerivedData.apply(this, args);
+    const entry = empowermentByActor.get(this);
+    if (entry) {
+      applied.contribute(this, "system.attributes.cd", {
+        label: entry.label,
+        value: entry.value,
+        owner: "spell-dc-bonus"
+      });
+    }
+    return result;
+  });
+}
+
 /** @param {import("../../kernel/feature.mjs").FeatureContext} ctx */
 export function install(ctx) {
   const itemData = itemDataPrototype(ctx);
@@ -27,6 +60,8 @@ export function install(ctx) {
     throw new Error("Tormenta20 save DC API not found");
   }
   const { getProperty } = ctx.platform.utils;
+  /** @type {WeakMap<object, {label: string, value: number}>} */
+  const empowermentByActor = new WeakMap();
 
   ctx.wrap(itemData, "prepareFinalAttributes", function (prepareFinalAttributes, ...args) {
     const result = prepareFinalAttributes.apply(this, args);
@@ -41,15 +76,14 @@ export function install(ctx) {
   ctx.wrap(characterData, "prepareBaseData", function (prepareBaseData, ...args) {
     const result = prepareBaseData.apply(this, args);
     try {
-      const items = this.parent?.items;
-      if (Number.isFinite(this.attributes?.cd) && findArcaneEmpowerments(items).length) {
-        this.attributes.cd += arcaneEmpowermentBonus(casterProgress(items));
-      }
+      applyEmpowerment(this, empowermentByActor);
     } catch (err) {
       ctx.log.warn("could not apply Fortalecimento Arcano", this.parent?.uuid, err);
     }
     return result;
   });
+
+  wrapEmpowermentContribution(ctx, empowermentByActor);
 
   ctx.wrap(ItemClass.prototype, "_allApplicableOnUseEffects", function (allApplicable, ...args) {
     const effects = allApplicable.apply(this, args);

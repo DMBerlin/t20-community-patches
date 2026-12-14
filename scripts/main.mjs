@@ -12,6 +12,8 @@ import { createSettingListeners, registerFeatureSetting } from "./kernel/setting
 import { getPatchMode, registerPatchSettings } from "./kernel/patch-settings.mjs";
 import { runReady } from "./kernel/ready.mjs";
 import { createPublished } from "./kernel/publish.mjs";
+import { createPublicApi } from "./kernel/public-api.mjs";
+import { MODULE_ID } from "./lib/module.mjs";
 import { RULE_PROFILES } from "./features/profiles.mjs";
 import { profileSettingSpec } from "./kernel/profiles.mjs";
 import { applyInitialProfile, createProfileGuard } from "./kernel/rule-profile.mjs";
@@ -37,7 +39,16 @@ const features = createFeatureDirectory({
 });
 
 /** What the features publish through ctx.publish, merged into the module API (api.rewards, from encounter-xp). */
-const published = createPublished(["status", "groups", "wraps", "graph"]);
+const published = createPublished(["status", "groups", "wraps", "graph", "apiVersion", "isActive", "setting", "appliedChanges"]);
+
+/** Read-only inspection API for other modules (apiVersion 1): status, isActive, setting and appliedChanges. */
+const publicApi = createPublicApi({
+  features: FEATURES,
+  status: () => status,
+  isRegistered: (key) => Boolean(platform.settingsOf(MODULE_ID).entry(key)),
+  getSetting: (key) => platform.settings.get(key),
+  getAppliedChanges: () => services.peek("applied-changes")
+});
 
 /** Listeners added by the installed features (ctx.onSettingChange), called by each setting's onChange. */
 const settingListeners = createSettingListeners((err, key) => platform.log.error(`setting ${key}: listener failed`, err));
@@ -91,15 +102,16 @@ platform.hooks.once("init", () => {
     })
   );
 
-  platform.module.setApi({
+  const api = {
     ...published.entries(),
-    status,
     groups: GROUPS,
     // Wrapper chains, owners from the innermost to the outermost: game.modules.get(MODULE_ID).api.wraps()
     wraps: wraps.list,
     // Services and declared dependencies of each feature: game.modules.get(MODULE_ID).api.graph()
     graph: features.graph
-  });
+  };
+  // Copies the descriptors, not the values: `status` stays a getter that answers a fresh frozen copy on every read.
+  platform.module.setApi(Object.defineProperties(api, Object.getOwnPropertyDescriptors(publicApi)));
 
   profileGuard.listen(settingListeners);
   profileGuard.watchAuthority(platform.hooks);

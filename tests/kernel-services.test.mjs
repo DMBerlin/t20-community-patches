@@ -139,3 +139,29 @@ test("a service whose API cannot be finalized leaves no wrapper", () => {
   assert.equal(Actor.prototype.spend, spend);
   assert.deepEqual(wraps.list(), []);
 });
+
+test("peek answers an installed service's API without installing it nor rethrowing a failed install", () => {
+  const installs = [];
+  const registry = createServiceRegistry(
+    [
+      { id: "ok", install: () => (installs.push("ok"), { hello: () => "hi" }) },
+      {
+        id: "bad",
+        install: () => {
+          installs.push("bad");
+          throw new Error("boom");
+        }
+      }
+    ],
+    (service) => ({ id: service.id })
+  );
+  assert.equal(registry.peek("ok"), null);
+  assert.equal(registry.peek("unknown"), null);
+  assert.deepEqual(installs, [], "peek never installs");
+  assert.equal(registry.peek("ok"), null);
+  const api = registry.ensure("ok");
+  assert.equal(registry.peek("ok"), api);
+  assert.throws(() => registry.ensure("bad"), /failed to install/);
+  assert.equal(registry.peek("bad"), null);
+  assert.deepEqual(installs, ["ok", "bad"]);
+});

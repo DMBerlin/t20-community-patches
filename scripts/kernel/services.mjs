@@ -46,6 +46,11 @@ export function createServiceRegistry(services, contextFor, { transaction = (fn)
 
   return Object.freeze({
     ensure,
+    /** The API of a service already installed; null otherwise. Never installs it nor rethrows a failed install. */
+    peek(id) {
+      const done = installed.get(id);
+      return done && !done.error ? done.api : null;
+    },
     has: (id) => definitions.has(id),
     ids: () => [...definitions.keys()],
     /** Ids of the services installed so far, in install order. */

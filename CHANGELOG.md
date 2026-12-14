@@ -10,6 +10,10 @@ Não edite as seções de versão à mão.
 
 ## Unreleased
 
+## v1.5.0 - 2026-12-14
+
+**Compatibilidade:** Foundry VTT (mínimo 14, verificado 14.370, máximo 14) · Tormenta20 (mínimo 1.6.5, verificado 1.6.7)
+
 ### Added
 
 - API pública de inspeção somente leitura (`apiVersion: 1`) em `game.modules.get("t20-community-patches").api` com `isActive`, `setting` e snapshots imutáveis de `appliedChanges` (incluindo `Fortalecimento Arcano` em `spell-dc-bonus`, metadados de reescrita/supressão e PDA).

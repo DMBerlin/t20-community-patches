@@ -570,7 +570,16 @@ test("skill breakdown with field-bonuses-breakdown: the penalty is contributed; 
   actor.system = data;
   data.prepareSkill("luta", { skillData: { value: 1 }, rollData: {} });
   assert.deepEqual(contributed, [
-    ["system.pericias.luta.bonus", { label: "T20CP.NonProficiency.TooltipLabel", value: -5, owner: "non-proficiency" }]
+    [
+      "system.pericias.luta.bonus",
+      {
+        label: "T20CP.NonProficiency.TooltipLabel",
+        labelKey: "T20CP.NonProficiency.TooltipLabel",
+        value: -5,
+        owner: "non-proficiency",
+        target: "skill-value"
+      }
+    ]
   ]);
   const tip = () => tooltipLines(env.helpers.fieldBonuses("system.pericias.luta.bonus", { data: { root: { actor } } }));
   assert.deepEqual(tip(), ["Força +1", "T20CP.NonProficiency.TooltipLabel -5", "Total -4"], "not recorded yet: the rule draws it");

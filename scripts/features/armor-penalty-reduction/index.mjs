@@ -18,6 +18,8 @@ export default {
   issue: 19,
   system: { id: "tormenta20", affected: { minimum: "1.6.5", maximum: "1.6.7" } },
   probeKind: "behavior",
+  // The reductions are reported to the breakdowns and the public API (redirected changes and contributions).
+  services: ["applied-changes"],
   sources: ["PenaltyField#_cast", "CreatureData.schemaDefense", "AttributesFields.prepareDefense"],
   isNeeded,
   install

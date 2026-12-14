@@ -15,12 +15,13 @@ export function isBuggyProneChange(change) {
 }
 
 /**
- * Copy of the change that adds its value instead of downgrading the field. The original is not modified.
+ * Copy of the change that adds its value instead of downgrading the field, marked as rewritten by this patch for the
+ * public API (applied-changes). The original is not modified.
  * @param {object} change
  * @returns {object}
  */
 export function toAdditive(change) {
-  return { ...change, type: "add" };
+  return { ...change, type: "add", t20cpRewrittenBy: "prone-defense" };
 }
 
 /**

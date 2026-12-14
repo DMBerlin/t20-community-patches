@@ -269,7 +269,10 @@ test("wrapper: the duplicated copy left out of the preparation is reported once 
   FakeEffect.applyChange(actor, { ...ef.system.changes[0], effect: ef }, { modifyTarget: false });
   actor.applyActiveEffects("initial");
   actor.applyActiveEffects("final");
-  assert.deepEqual(applied.suppressed(actor), [{ key: OUTROS_KEY, label: "Caído", value: -5, reason: "not-stacking" }]);
+  assert.deepEqual(
+    applied.suppressed(actor).map(({ key, label, value, reason, type, rawValue, isCondition }) => ({ key, label, value, reason, type, rawValue, isCondition })),
+    [{ key: OUTROS_KEY, label: "Caído", value: -5, reason: "not-stacking", type: "downgrade", rawValue: -5, isCondition: true }]
+  );
   assert.deepEqual(
     applied.changes(actor).map((c) => [c.key, c.type, c.value]),
     [[OUTROS_KEY, "add", -5]]

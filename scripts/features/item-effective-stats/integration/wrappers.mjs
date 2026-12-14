@@ -6,6 +6,7 @@ import { markWrapper } from "../../../lib/source.mjs";
 import { fromFactory } from "../../../kernel/wrap.mjs";
 import {
   DEFENSE_KEY,
+  PDA_KEY,
   applyCritEffects,
   classifyItemEffects,
   computeEffectiveStats,
@@ -108,8 +109,11 @@ export function createOnUseWrapper(original, engine, { mode = engine.mode, patch
   }, original);
 }
 
-/** The folded change the actor skips (mode "effective"), reported to applied-changes when it is a Defense bonus. */
-function skipsFolded({ ctx, engine, appliedChanges }, targetDoc, change) {
+/**
+ * The folded change the actor skips (mode "effective"), reported to applied-changes when it is a Defense bonus or an
+ * armor penalty and the call really modifies the actor (not a query with modifyTarget: false).
+ */
+function skipsFolded({ ctx, engine, appliedChanges }, targetDoc, change, options) {
   const { platform } = ctx;
   const effect = change?.effect;
   const item = effect?.parent;
@@ -132,7 +136,8 @@ function skipsFolded({ ctx, engine, appliedChanges }, targetDoc, change) {
     });
   if (!skip) return false;
   try {
-    if (change.key === DEFENSE_KEY) {
+    if (options?.modifyTarget !== false && [DEFENSE_KEY, PDA_KEY].includes(change.key)) {
+      // applyChange is static: the effect comes from the change (the origin), never from `this`.
       const entry = { key: change.key, label: effect.name, value: change.value, reason: "folded" };
       appliedChanges?.reportSuppressed(targetDoc, entry, change);
     }
@@ -175,7 +180,7 @@ export function installWrappers(ctx, engine, appliedChanges) {
 
   ctx.wrap(EffectClass, "applyChange", function (applyChange, targetDoc, change, options) {
     try {
-      if (skipsFolded(deps, targetDoc, change)) return undefined;
+      if (skipsFolded(deps, targetDoc, change, options)) return undefined;
     } catch (err) {
       ctx.log.error("failed to check a change", err);
     }

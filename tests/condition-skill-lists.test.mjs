@@ -289,3 +289,17 @@ test("installed wrapper: copies seen by the core, original array restored, same-
   assert.throws(() => actor.applyActiveEffects("final"), /core failure/);
   assert.equal(ef.system.changes, changes);
 });
+
+test("only the synthetic copies carry t20cpSyntheticBy, and it survives a clone of own enumerable keys", () => {
+  const originals = CONDITIONS.cego;
+  const plan = planConditionChanges({ statuses: ["cego"], changes: originals, skills: makeActor().pericias, skillConfig: SKILL_CONFIG });
+  const copies = plan.changes.filter((c) => !originals.includes(c));
+  assert.deepEqual(copies.map((c) => c.key), ["system.pericias.ladi.condi"]);
+  assert.ok(copies.every((c) => c.t20cpSyntheticBy === "condition-skill-lists"));
+  assert.ok(plan.changes.filter((c) => originals.includes(c)).every((c) => !("t20cpSyntheticBy" in c)));
+  assert.ok(originals.every((c) => !("t20cpSyntheticBy" in c)), "the effect's own changes are never marked");
+  // Like foundry.utils.deepClone: only own enumerable keys are copied.
+  const deepClone = (v) =>
+    Array.isArray(v) ? v.map(deepClone) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).map((k) => [k, deepClone(v[k])])) : v;
+  assert.equal(deepClone(copies[0]).t20cpSyntheticBy, "condition-skill-lists");
+});

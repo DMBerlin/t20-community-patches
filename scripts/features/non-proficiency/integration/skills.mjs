@@ -31,7 +31,7 @@ function applySkillPenalty(env, system, { skillId, skill, rollData }) {
   let extras = env.extraBySystem.get(system);
   if (!extras) env.extraBySystem.set(system, (extras = new Map()));
   extras.set(skillId, extra);
-  env.appliedChanges?.contribute(actor, `system.pericias.${skillId}.bonus`, { label: TOOLTIP_KEY, value: extra, owner: "non-proficiency" });
+  env.appliedChanges?.contribute(actor, `system.pericias.${skillId}.bonus`, { label: TOOLTIP_KEY, labelKey: TOOLTIP_KEY, value: extra, owner: "non-proficiency", target: "skill-value" });
 }
 
 export function installSkills(env) {

@@ -43,7 +43,8 @@ export function skillRepresentation(change) {
  * skills in a way other than a downgrade on one skill's `condi`, when no such change is applied in this phase, when
  * those changes disagree on value or priority, or when nothing is missing.
  * Otherwise returns the effect's changes with a copy of the anchor (the first applied skill penalty) for each missing
- * skill, inserted right after the last applied skill penalty so the priority order does not change.
+ * skill, marked with `t20cpSyntheticBy`, inserted right after the last applied skill penalty so the priority order does
+ * not change.
  * @param {object} args
  * @param {Iterable<string>} args.statuses                        The effect's statuses.
  * @param {object[]} args.changes                                 The effect's changes.
@@ -67,7 +68,8 @@ export function planConditionChanges({ statuses, changes, isEligible = () => tru
   if (!added.length) return null;
 
   const at = changes.lastIndexOf(anchors.at(-1)) + 1;
-  const copies = added.map((key) => ({ ...anchor, key }));
+  // Only the copies are marked (public API, applied-changes); the effect's own changes stay as they are.
+  const copies = added.map((key) => ({ ...anchor, key, t20cpSyntheticBy: "condition-skill-lists" }));
   return { changes: [...changes.slice(0, at), ...copies, ...changes.slice(at)], added };
 }
 

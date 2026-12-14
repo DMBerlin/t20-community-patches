@@ -1,6 +1,7 @@
 import { computePenaltyAdjustments } from "../../lib/armor-penalty.mjs";
 
 export const PDA_KEY = "system.attributes.defesa.pda";
+const ARMOR_TIPOS = new Set(["leve", "pesada"]);
 
 /**
  * Interprets how the actor's armor penalty field cleans a positive value (a reduction). A negative result is the
@@ -29,28 +30,56 @@ export function equippedDefenseItems(actor, slots) {
   return (actor.itemTypes?.equipamento ?? []).filter((i) => (slots ? i.system.equipado2?.slot : i.system.equipado));
 }
 
+/** The equipment prepareDefense counts (T20 prepareDefense): the first armor, the first shield and every accessory. */
+function countedIds(items) {
+  const armor = items.find((i) => ARMOR_TIPOS.has(i.system.tipo));
+  const shield = items.find((i) => i.system.tipo === "escudo");
+  return new Set(
+    items.filter((i) => i === armor || i === shield || (!ARMOR_TIPOS.has(i.system.tipo) && i.system.tipo !== "escudo")).map((i) => i.id)
+  );
+}
+
+/** Adds `planned` to the actor's `defesa.pda`, capped at 0; returns what was really added. */
+function addToActorPenalty(defesa, planned) {
+  if (!planned || !defesa) return 0;
+  const before = Number(defesa.pda) || 0;
+  defesa.pda = Math.min(0, before + planned);
+  return defesa.pda - before;
+}
+
 /**
  * Temporarily applies the reductions to the item data and cancels covered item increases on the actor.
- * Returns a function that restores the item data.
+ * Returns the function that restores the item data, the reduction of each counted item (`delta > 0`; a second armor
+ * or shield is reduced but not listed, since prepareDefense ignores it) and the amount really added to the actor's
+ * `defesa.pda` after the cap at 0.
  * @param {{slots: boolean, increases: Map<string, number>|undefined}} state
+ * @returns {{restore: () => void, items: {id: string, name: string, delta: number}[], actorDelta: number}}
  */
 export function reduceItemPenalties(actor, system, reductions, { slots, increases = new Map() }) {
   const items = equippedDefenseItems(actor, slots).filter((i) => i.system.armadura);
   const fallback =
-    items.find((i) => ["leve", "pesada"].includes(i.system.tipo)) ?? items.find((i) => i.system.tipo === "escudo");
+    items.find((i) => ARMOR_TIPOS.has(i.system.tipo)) ?? items.find((i) => i.system.tipo === "escudo");
   const penalties = new Map(items.map((i) => [i.id, i.system.armadura.penalidade]));
-  const { items: reduced, actorDelta } = computePenaltyAdjustments(penalties, reductions, increases, fallback?.id ?? null);
+  const { items: reduced, actorDelta: planned } = computePenaltyAdjustments(penalties, reductions, increases, fallback?.id ?? null);
 
-  const defesa = system.attributes?.defesa;
-  if (actorDelta && defesa) defesa.pda = Math.min(0, (Number(defesa.pda) || 0) + actorDelta);
+  const actorDelta = addToActorPenalty(system.attributes?.defesa, planned);
 
+  const counted = countedIds(items);
   const restore = [];
+  const lines = [];
   for (const [id, penalty] of reduced) {
-    const armadura = actor.items.get(id).system.armadura;
+    const item = actor.items.get(id);
+    const armadura = item.system.armadura;
+    const delta = penalty - (Number(armadura.penalidade) || 0);
+    if (counted.has(id) && delta > 0) lines.push({ id, name: item.name, delta });
     restore.push([armadura, armadura.penalidade]);
     armadura.penalidade = penalty;
   }
-  return () => {
-    for (const [armadura, original] of restore) armadura.penalidade = original;
+  return {
+    restore: () => {
+      for (const [armadura, original] of restore) armadura.penalidade = original;
+    },
+    items: lines,
+    actorDelta
   };
 }

@@ -821,3 +821,36 @@ test("engine: statsFor names the bearer's targets; a failing reader leaves them 
   assert.equal(failing.statsFor(item, "display").portador.parts[0].target, undefined);
   assert.equal(errors.length, 1);
 });
+
+test("install: folded Defesa and armor penalty changes are reported as folded with their effect; queries report nothing", () => {
+  const sys = fakeSystem();
+  sys.ActorT20.prototype.applyActiveEffects = function (phase) {
+    this.during?.(phase);
+  };
+  sys.kernel.install(itemEffectiveStats);
+  const actor = Object.setPrototypeOf(fakeActor(), sys.ActorT20.prototype);
+  const armorItem = fakeArmor({ actor, effects: [{ name: "Ajustada", changes: [pda(-1)] }, { name: "Reforçada", changes: [bonus(1)] }] });
+  Object.setPrototypeOf(armorItem.system, sys.EquipmentData.prototype);
+  armorItem.system.prepareDerivedData();
+  const changes = armorItem.effects.map((effect) => ({ ...effect.system.changes[0], effect }));
+  const applied = sys.kernel.service("applied-changes");
+  const prepare = (options) => {
+    actor.during = (phase) => {
+      for (const change of phase === "initial" ? changes : []) assert.equal(sys.EffectT20.applyChange(actor, change, options), undefined);
+    };
+    actor.applyActiveEffects("initial");
+    actor.applyActiveEffects("final");
+  };
+  prepare({ modifyTarget: false });
+  assert.deepEqual(applied.snapshot(actor).suppressed, [], "a query is skipped but never reported");
+  prepare(undefined);
+  const suppressed = applied.snapshot(actor).suppressed;
+  assert.deepEqual(
+    suppressed.map((s) => [s.key, s.reason, s.effectId, s.sourceItemId]),
+    [
+      [PDA_KEY, "folded", armorItem.effects[0].id, armorItem.id],
+      [DEFENSE_KEY, "folded", armorItem.effects[1].id, armorItem.id]
+    ]
+  );
+  assert.ok(suppressed.every((s) => s.effectId !== null));
+});

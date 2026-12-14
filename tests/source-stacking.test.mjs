@@ -523,7 +523,12 @@ test("integration: what is cut is reported to applied-changes with its signed am
   actor.prepare();
   assert.ok(reports.every((r) => r.actor === actor));
   assert.deepEqual(
-    reports.map((r) => r.entry),
+    reports.filter((r) => !r.entry.item).map((r) => r.entry.effect?.id),
+    ["fe", "maldicao"],
+    "a cut change carries its effect (shouldApplyChange's this)"
+  );
+  assert.deepEqual(
+    reports.map(({ entry: { effect, ...entry } }) => entry),
     [
       { key: DEFENSE_KEY, label: "Escudo da Fé", value: 2, reason: "not-stacking" },
       { key: DEFENSE_KEY, label: "Maldição", value: -2, reason: "not-stacking" },

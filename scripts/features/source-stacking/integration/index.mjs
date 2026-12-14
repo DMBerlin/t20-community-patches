@@ -2,7 +2,7 @@
  * Installs the source-stacking rule: the stamp on rolled clones, the actor wrappers that suppress the losing changes
  * and accessories while the actor is prepared, and the hooks that notify and mark the sheet.
  */
-import { DEFENSE_KEY, SOURCE_STACKING_SETTING } from "../domain.mjs";
+import { DEFENSE_KEY, PENALTY_KEY, SOURCE_STACKING_SETTING } from "../domain.mjs";
 import { buildPlan, stampClone, targetActor } from "./plan.mjs";
 import { createState, isOn, markSheet, onEffectHook, onItemHook, refreshActors } from "./hooks.mjs";
 
@@ -45,9 +45,14 @@ function planPhase(ctx, state, env, actor, phase) {
 function dropAccessories(actor, losers, report, restore) {
   for (const { item, value, penalty } of losers) {
     const armadura = item.system.armadura;
-    restore.push([armadura, armadura.value, armadura.penalidade]);
+    const savedPenalty = armadura.penalidade;
+    restore.push([armadura, armadura.value, savedPenalty]);
     if (value && armadura.value) {
       const entry = { key: DEFENSE_KEY, label: item.name, value: armadura.value, reason: "not-stacking" };
+      report(actor, { ...entry, item: { id: item.id, accessory: true } }, item);
+    }
+    if (penalty && savedPenalty) {
+      const entry = { key: PENALTY_KEY, label: item.name, value: savedPenalty, reason: "not-stacking" };
       report(actor, { ...entry, item: { id: item.id, accessory: true } }, item);
     }
     if (value) armadura.value = 0;
@@ -74,7 +79,7 @@ function wrapDocuments(ctx, state, { itemProto, effectProto, actorProto }, repor
     try {
       if (targetActor(this) !== active.actor) return result;
       const value = active.amounts?.get(change) ?? change.value;
-      report(active.actor, { key: change.key, label: this.name, value, reason: "not-stacking" }, change);
+      report(active.actor, { key: change.key, label: this.name, value, reason: "not-stacking", effect: this }, change);
       return false;
     } catch {
       return result;
